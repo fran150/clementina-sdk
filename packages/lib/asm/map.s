@@ -51,10 +51,17 @@ run_tr:   .res 1
 run_kind: .res 1            ; 1: a column, 0: a row
 left:     .res 2
 off:      .res 3            ; the run's offset in the map
+roff:     .res 3            ; a row's offset in the map
 dst:      .res 2            ; and in the tables
 tmp:      .res 4
 
 .segment "RODATA"
+row40_lo: .repeat 25, i
+        .lobytes i * 40
+        .endrepeat
+row40_hi: .repeat 25, i
+        .hibytes i * 40
+        .endrepeat
 table_lo: .lobytes 0, 1000, 2000, 3000, 4000, 5000, 6000, 7000
 table_hi: .hibytes 0, 1000, 2000, 3000, 4000, 5000, 6000, 7000
 
@@ -602,7 +609,7 @@ draw_column:
         sta left+1
 @run:   lda left
         ora left+1
-        beq @done
+        jeq @done
         lda run_mr
         ldx run_mr+1
         ldy #PLANE_ROWS
@@ -626,7 +633,24 @@ draw_column:
         cmp run_n
         bcs :+
         sta run_n
-:       lda #1                  ; rows of one cell, the map's width apart
+:       lda map_w               ; off = mr * w + mc
+        sta cl_mul
+        lda map_w+1
+        sta cl_mul+1
+        lda run_mr
+        ldx run_mr+1
+        jsr cl_mul16
+        clc
+        lda cl_prod
+        adc run_mc
+        sta off
+        lda cl_prod+1
+        adc run_mc+1
+        sta off+1
+        lda cl_prod+2
+        adc #0
+        sta off+2
+        lda #1                  ; rows of one cell, the map's width apart
         jsr copy_run
         clc
         lda run_mr
@@ -638,15 +662,28 @@ draw_column:
         lda left
         sbc run_n
         sta left
-        bcs @run
+        jcs @run
         dec left+1
-        bra @run
+        jmp @run
 @done:  rts
 
 ; draw_row: map row A/X, columns dl to dr - 1, into the plane.
 draw_row:
         sta run_mr
         stx run_mr+1
+        ldy map_w               ; the row's offset in the map, once
+        sty cl_mul
+        ldy map_w+1
+        sty cl_mul+1
+        jsr cl_mul16
+        lda cl_prod
+        sta roff
+        lda cl_prod+1
+        sta roff+1
+        lda cl_prod+2
+        sta roff+2
+        lda run_mr
+        ldx run_mr+1
         ldy #PLANE_ROWS
         jsr mod_byte
         ldx #0
@@ -669,7 +706,7 @@ draw_row:
         sta left+1
 @run:   lda left
         ora left+1
-        beq @done
+        jeq @done
         lda run_mc
         ldx run_mc+1
         ldy #PLANE_COLS
@@ -693,7 +730,17 @@ draw_row:
         cmp run_n
         bcs :+
         sta run_n
-:       lda #0                  ; one row of n cells
+:       clc                     ; off = the row's offset + mc
+        lda roff
+        adc run_mc
+        sta off
+        lda roff+1
+        adc run_mc+1
+        sta off+1
+        lda roff+2
+        adc #0
+        sta off+2
+        lda #0                  ; one row of n cells
         jsr copy_run
         clc
         lda run_mc
@@ -705,48 +752,26 @@ draw_row:
         lda left
         sbc run_n
         sta left
-        bcs @run
+        jcs @run
         dec left+1
-        bra @run
+        jmp @run
 @done:  rts
 
 ; copy_run: the run's tiles and attributes into the plane. A = 1: run_n
 ; rows of one cell (a column); A = 0: one row of run_n cells.
 copy_run:
         sta run_kind
-        lda map_w               ; off = mr * w + mc
-        sta cl_mul
-        lda map_w+1
-        sta cl_mul+1
-        lda run_mr
-        ldx run_mr+1
-        jsr cl_mul16
-        clc
-        lda cl_prod
-        adc run_mc
-        sta off
-        lda cl_prod+1
-        adc run_mc+1
-        sta off+1
-        lda cl_prod+2
-        adc #0
-        sta off+2
-        lda run_tr              ; dst = table base + tr * 40 + tc
-        sta cl_mul
-        stz cl_mul+1
-        lda #40
-        ldx #0
-        jsr cl_mul16
+        ldy run_tr              ; dst = table base + tr * 40 + tc
         lda run_table
         ldx cam_set
         beq :+
         ora #4
 :       tax
         clc
-        lda cl_prod
+        lda row40_lo,y
         adc table_lo,x
         sta dst
-        lda cl_prod+1
+        lda row40_hi,y
         adc table_hi,x
         sta dst+1
         clc
@@ -1619,22 +1644,17 @@ map_byte:
 
 ; cl_to = the plane cell run_table (with the set), run_tr, run_tc's tile byte.
 plane_cell:
-        lda run_tr
-        sta cl_mul
-        stz cl_mul+1
-        lda #40
-        ldx #0
-        jsr cl_mul16
+        ldy run_tr
         lda run_table
         ldx cam_set
         beq :+
         ora #4
 :       tax
         clc
-        lda cl_prod
+        lda row40_lo,y
         adc table_lo,x
         sta cl_to
-        lda cl_prod+1
+        lda row40_hi,y
         adc table_hi,x
         sta cl_to+1
         clc
