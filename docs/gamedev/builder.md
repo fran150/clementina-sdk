@@ -162,18 +162,34 @@ releases the gate.
   - each asset's size and dimensions;
   - shape and animation numbers, with their offsets and sizes inside their
     sprite file;
-  - overlay placeholder rectangles (column, row, width, height).
+  - overlay placeholder rectangles (column, row, width, height);
+  - hit types, one bit each (`HIT_<NAME>`), object types (`OBJ_<TYPE>`), map
+    regions (`MAP_<MAP>_<REGION>` and its `_X`, `_Y`, `_WIDTH`, `_HEIGHT`), and
+    each stamp's size (`STAMP_<NAME>_WIDTH`, `_HEIGHT`).
 
   Its macros fill the library's argument block and call a routine, for example
   `DrawShape HERO_SPRITES, HERO_IDLE, 0, px, py`.
 - **`assets.s`** holds one descriptor per included asset and one location table
-  per sprite file, in a data segment the game's linker configuration places.
+  per sprite file, in a data segment the game's linker configuration places, and
+  the tables the game reads in CPU memory:
+  - `SHAPE_<NAME>_DATA`: a sprite count, then tile, dx, dy (signed bytes) and
+    attribute per sprite; then a hitbox count and x, y (signed), width, height and
+    type bits per box. For every shape of an included sprite file.
+  - `ANIM_<NAME>_DATA`: a frame count, then the shape table's address, ticks, dx,
+    dy (signed) and flags (bit 0 flip X, bit 1 flip Y) per frame.
+  - For a map with layers: its collision grid (a header with the built copy's
+    address and the size, then each row's address, then the cells), its objects
+    (count, the spawned bits' address, the axis they are ordered along, then x, y,
+    type and value each) and its regions (count, then x, y, width and height).
+  - `STAMP_<NAME>_DATA`: every stamp's width, height, then its tiles, attributes
+    and hit bits, row by row.
 
 A descriptor holds:
 - the asset's current location;
 - its default location;
 - its size and file path;
-- type-specific fields: a tileset's 1bpp flag, a background's width and height,
+- type-specific fields: a tileset's 1bpp flag, a background's width and height
+  (and the addresses of its grid, objects and regions, or 0),
   each song voice's track offset, and each sprite-file item's offset and size.
 
 A **location** is 3 bytes:

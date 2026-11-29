@@ -120,7 +120,13 @@ the default slot.
 | Song | `PlaySong song` (sets each voice's track address, then loads and starts the voices); `StopSong song`; `SongPosition voice` |
 | Sound | `PlaySound sound, voice` (takes the voice with `AUDIO_VOICE_TAKE`); `TickSound voice` (after the last frame it releases the gate and gives the voice back with `AUDIO_VOICE_RELEASE`); `StopSound voice` |
 | Timing | `WaitTick` (A = the ticks since the last `WaitTick`, 1–255; the first returns at once) |
-| Input | `ReadPad player` (A = the `CL_PAD_*` bits held on gamepad 0–3; a disconnected gamepad reads as 0); `KeyHeld usage` (A = nonzero while that Keyboard/Keypad usage is held) |
+| Input | `ReadPad player` (A = the `CL_PAD_*` bits held on gamepad 0–3; a disconnected gamepad reads as 0); `ReadPadPressed player` (the same, and `cl_pad_pressed` = the bits newly pressed since that player's last call); `KeyHeld usage` (A = nonzero while that Keyboard/Keypad usage is held) |
+| Sprite stream | `SpritesBegin [first]`; `PutShape shape, x, y[, flips[, palette]]`; `PutAnim actor`; `SpritesEnd` |
+| Actors | `PlayAnim actor, anim` (unless already playing); `StartAnim actor, anim`; `TickAnim actor`; `ActorPos actor, x, y`; `ActorHits a, b`; `ActorMapHits actor, map` |
+| Camera | `CameraInit map, x, y[, set]`; `CameraSet x, y`; `CameraBounds left, top, right, bottom`; `CameraRegion region`; `cl_camera_x`/`cl_camera_y` |
+| Map | `MapProbe map, x, y`; `MapHits map, x, y, w, h`; `NextSpawn map, left, top, right, bottom`; `ForgetSpawns map`; `RegionAt map, x, y`; `MapSetCell map, col, row, tile, attr, bits`; `MapStamp map, col, row, stamp`; `MapReset map` |
+| Text | `TextLayer layer`; `TextAttr attr`; `TextBase base`; `TextAt col, row`; `PrintChar c`; `PrintStr label`; `PrintBcd value`; `PrintDec value, digits` |
+| Utilities | `ClearBss`; `Random`; `SeedRandom value`; `SetColors bank, first, count, colors`; `CycleColors bank, first, count` |
 
 Details:
 - **Draw routines** read from an asset at its current location, with the map
@@ -147,3 +153,82 @@ Details:
   Start. A game that wants other keys reads them with `KeyHeld`, which takes a
   HID Keyboard/Keypad usage ID (`$04`–`$1D` A–Z, `$28` Enter, `$2C` Space,
   `$4F`–`$52` the arrows).
+
+## The sprite stream
+
+`SpritesBegin` points one index descriptor at an OAM record (0 unless told
+otherwise); `PutShape` and `PutAnim` append each shape's sprites there, and
+`SpritesEnd` hides the records the last frame used beyond this one's and sets the
+sprite count. A game redraws every sprite every frame, in the order it wants them
+on top (later draws over earlier), and never manages record numbers.
+
+The shapes and animations come from tables the build writes into the program
+(`SHAPE_HERO_DATA`, `ANIM_WALK_DATA`) for every tileset included as a sprite file,
+so drawing reads CPU memory, not MIA's: no `Load` is needed for them. Each sprite's
+offset from the origin is a signed byte (-120 to 120), and an animation has at
+most 42 frames. A sprite that would sit wholly off the 320 × 200 screen is written
+hidden, so a shape partly off an edge clips cleanly.
+
+`PutShape` mirrors with `flips` (bit 0 X, bit 1 Y) about the origin, and `palette`
+(0-15) replaces every sprite's palette bank, for a recolored enemy.
+
+## Actors and hitboxes
+
+An actor is `CL_ACTOR_SIZE` bytes the game allocates: an animation, its frame
+and ticks, a screen position (`CL_ACT_X`, `CL_ACT_Y`, signed words), flips
+(`CL_ACT_FLAGS`) that mirror the whole animation, and a palette override
+(`CL_ACT_PAL`, `$80 | bank`). The game writes the position and flags itself, or
+with `ActorPos`; `TickAnim` advances the frame and never draws, and `PutAnim`
+draws the current frame in the stream. Moving an actor costs nothing until it is
+drawn.
+
+`ActorHits a, b` tests every hitbox of `a`'s current frame against every one of
+`b`'s and returns two sets of hit type bits: A holds the types of `a`'s boxes that
+touched, X the types of `b`'s. A hero whose `HIT_HAMMER` box touched an enemy's
+`HIT_ENEMY` box knocks it out; its `HIT_BODY` touching `HIT_ENEMY` loses a life.
+Positions are the actors' own, so set both before testing. `ActorMapHits actor,
+map` returns the map grid bits under all of the actor's boxes; for that the
+actor's position must be in map pixels, so games usually probe the map with
+`MapProbe` or `MapHits` at points they choose (the feet, the head, ahead).
+
+## Maps and the camera
+
+A map is a background loaded whole into MIA RAM. `CameraInit map, x, y` shows it
+in viewport mode 5, an 80 × 50 cell plane that wraps, with the screen's top-left
+at map pixel (x, y), and allows the camera anywhere on the map. `CameraSet x, y`
+moves the camera, clamped to its bounds, copies the columns and rows that came
+into view from the map by DMA, and sets the scroll; `cl_camera_x` and
+`cl_camera_y` then hold where it is. The map scrolls in any direction; a move of
+25 cells or more redraws the screen whole. `CameraBounds` or `CameraRegion` (a
+region of the map) limit where the camera goes.
+
+Sprites are positioned on the screen, so a game keeps its actors in map pixels
+and subtracts the camera before drawing them.
+
+The build turns a map's collision boxes into a grid of hit type bits, one byte per
+8 × 8 cell, kept in the program's memory (the map's width × height bytes, twice:
+the grid and a copy for `MapReset`). `MapProbe map, x, y` reads one cell under a
+pixel; `MapHits map, x, y, w, h` ORs the cells a rectangle touches. Outside the
+map both read 0 (MapProbe sets carry).
+
+`NextSpawn map, left, top, right, bottom` returns the next object inside that area
+that hasn't spawned, and marks it: call it until carry is set, each frame, with
+the screen and a margin. Objects are ordered along the map's longer axis, so a
+scrolling game's scan stops early. `ForgetSpawns` lets every object spawn again.
+
+`MapSetCell` and `MapStamp` change the map's cells in MIA, its grid, and the screen
+when the camera shows them: a broken block, an opened door. `MapReset` puts the
+grid back as built and forgets spawns; `Load` the map again for its cells.
+
+## Text
+
+Text goes to the overlay (`TextLayer 0`, the default) or a background table (1-8).
+`TextAt col, row` places a cursor; `PrintChar`, `PrintStr`, `PrintBcd` and
+`PrintDec value, digits` write characters with the attribute from `TextAttr`, the
+tile being the character code plus `TextBase`. The cursor uses its own index
+descriptors, so other library calls in between don't move it.
+
+## Index descriptors
+
+The library uses `$40`-`$41` for copies and loads, `$42` for the sprite stream and
+`$43`-`$44` for text. Programs keep `$00`-`$3F` and `$45`-`$4F`.
