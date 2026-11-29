@@ -168,6 +168,15 @@
             "minLength": 1
           },
           "description": "Optional. Song files (`*.song.json`)."
+        },
+        "stamps": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Stamp files (`*.stamp.json`): groups of background cells to paint maps with and to place at run time."
         }
       },
       "description": "Every asset file in the project, one list per kind. Listing an asset makes it part of the project (validated, opened by Studio); `build` decides what reaches the SD card."

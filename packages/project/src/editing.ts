@@ -118,6 +118,7 @@ const PATH_FIELDS: Record<string, ManifestPathField> = {
   'assets.tilesets': {key: 'assets.tilesets', kind: 'file', suffix: '.tileset.json'},
   'assets.backgrounds': {key: 'assets.backgrounds', kind: 'file', suffix: '.background.json'},
   'assets.overlays': {key: 'assets.overlays', kind: 'file', suffix: '.overlay.json'},
+  'assets.stamps': {key: 'assets.stamps', kind: 'file', suffix: '.stamp.json'},
   'assets.shapes': {key: 'assets.shapes', kind: 'file', suffix: '.shape.json'},
   'assets.animations': {key: 'assets.animations', kind: 'file', suffix: '.animation.json'},
   'assets.instruments': {key: 'assets.instruments', kind: 'file', suffix: '.instrument.json'},

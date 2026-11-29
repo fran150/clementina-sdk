@@ -189,7 +189,7 @@ export function validateStudioAnimations(animations:Animation[],shapes:Shape[]=[
 
 /** Fill absent v2 collections without changing the caller's session data. */
 export function normalizeStudioProjectV2(p: StudioProjectV2): StudioProjectV2 {
- return {...p, backgrounds:p.backgrounds??[], overlays:p.overlays??[], shapes:p.shapes??[], animations:p.animations??[], instruments:p.instruments??[], sounds:p.sounds??[], songs:p.songs??[]};
+ return {...p, backgrounds:p.backgrounds??[], overlays:p.overlays??[], stamps:p.stamps??[], shapes:p.shapes??[], animations:p.animations??[], instruments:p.instruments??[], sounds:p.sounds??[], songs:p.songs??[]};
 }
 
 /** Validate a Studio v2 session with its legacy compatibility rules. */

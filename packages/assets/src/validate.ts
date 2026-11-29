@@ -1,14 +1,14 @@
 import {assertValid, diagnostic, result, schemaDiagnostics, type ClementinaDiagnostic, type ValidationResult} from '@clementina/core';
 import {assetReferenceDiagnostics, animationReferenceDiagnostics, tilesetReferenceDiagnostics} from './asset-references.js';
 import {assetRuleDiagnostics} from './asset-rules.js';
-import type {AnimationAsset, BackgroundAsset, InstrumentAsset, OverlayAsset, PaletteAsset, PaletteConfigAsset, PortableAssetSet, ShapeAsset, SongAsset, SoundAsset, TilesetAsset} from './types.js';
+import type {AnimationAsset, BackgroundAsset, InstrumentAsset, OverlayAsset, StampAsset, PaletteAsset, PaletteConfigAsset, PortableAssetSet, ShapeAsset, SongAsset, SoundAsset, TilesetAsset} from './types.js';
 
-export type PortableAsset = PaletteAsset | PaletteConfigAsset | TilesetAsset | ShapeAsset | AnimationAsset | BackgroundAsset | OverlayAsset | InstrumentAsset | SoundAsset | SongAsset;
-export const assetKinds = ['palettes', 'paletteConfigs', 'tilesets', 'backgrounds', 'overlays', 'shapes', 'animations', 'instruments', 'sounds', 'songs'] as const;
+export type PortableAsset = PaletteAsset | PaletteConfigAsset | TilesetAsset | ShapeAsset | AnimationAsset | BackgroundAsset | OverlayAsset | StampAsset | InstrumentAsset | SoundAsset | SongAsset;
+export const assetKinds = ['palettes', 'paletteConfigs', 'tilesets', 'backgrounds', 'overlays', 'stamps', 'shapes', 'animations', 'instruments', 'sounds', 'songs'] as const;
 export type AssetKind = typeof assetKinds[number];
 /** Kinds a manifest may leave out; a missing list means no assets of that kind. */
-export const optionalAssetKinds: readonly AssetKind[] = ['instruments', 'sounds', 'songs'];
-export const assetSchemas = {palettes: 'palette', paletteConfigs: 'palette-config', tilesets: 'tileset', backgrounds: 'background', overlays: 'overlay', shapes: 'shape', animations: 'animation', instruments: 'instrument', sounds: 'sound', songs: 'song'} as const;
+export const optionalAssetKinds: readonly AssetKind[] = ['stamps', 'instruments', 'sounds', 'songs'];
+export const assetSchemas = {palettes: 'palette', paletteConfigs: 'palette-config', tilesets: 'tileset', backgrounds: 'background', overlays: 'overlay', stamps: 'stamp', shapes: 'shape', animations: 'animation', instruments: 'instrument', sounds: 'sound', songs: 'song'} as const;
 
 /** Validate untrusted JSON without coercion, mutation, or throwing. */
 export function checkAsset(value: unknown, kind?: AssetKind): ValidationResult<PortableAsset> {
@@ -26,15 +26,16 @@ export function checkAssetSet(value: unknown): ValidationResult<PortableAssetSet
   const set = value as PortableAssetSet;
   const diagnostics: ClementinaDiagnostic[] = [];
   for (const kind of assetKinds) {
+    if (kind === 'stamps' && set[kind] === undefined) continue;
     if (!Array.isArray(set[kind])) {
       diagnostics.push(diagnostic('asset.collection', `/${kind}`, 'Expected an array'));
       continue;
     }
-    if (kind !== 'palettes' && kind !== 'paletteConfigs' && kind !== 'tilesets' && set[kind].length > 255) {
+    if (kind !== 'palettes' && kind !== 'paletteConfigs' && kind !== 'tilesets' && (set[kind] ?? []).length > 255) {
       diagnostics.push(diagnostic('asset.limit', `/${kind}`, 'At most 255 assets are supported'));
     }
     const ids = new Set<string>(), names = new Set<string>();
-    set[kind].forEach((asset, index) => {
+    (set[kind] ?? []).forEach((asset, index) => {
       const checked = checkAsset(asset, kind);
       diagnostics.push(...checked.diagnostics.map(item => ({...item, path: `/${kind}/${index}${item.path}`})));
       if (!checked.ok) return;
@@ -77,6 +78,12 @@ export function validateBackground(value: unknown, tilesetIds?: Set<string>): vo
 export function validateOverlay(value: unknown, tilesetIds?: Set<string>): void {
   const overlay = assertValid(checkAsset(value, 'overlays')) as OverlayAsset;
   if (tilesetIds) assertValid(result(overlay, tilesetReferenceDiagnostics(overlay, tilesetIds)));
+}
+
+/** Validate a stamp and, when supplied, both tileset references. */
+export function validateStamp(value: unknown, tilesetIds?: Set<string>): void {
+  const stamp = assertValid(checkAsset(value, 'stamps')) as StampAsset;
+  if (tilesetIds) assertValid(result(stamp, tilesetReferenceDiagnostics(stamp, tilesetIds)));
 }
 
 /** Validate an animation and, when supplied, its shape references and tileset. */

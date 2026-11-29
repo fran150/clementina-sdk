@@ -24,7 +24,7 @@ export function checkProject(value: PortableProject): ValidationResult<PortableP
       });
       m.value.build.assets?.include.forEach((entry, index) => {
         const path = `/build/assets/include/${index}/id`;
-        const list: ReadonlyArray<{id: string}> = a.value[includeKinds[entry.kind]];
+        const list: ReadonlyArray<{id: string}> = a.value[includeKinds[entry.kind]] ?? [];
         if (!list.some(asset => asset.id === entry.id)) diagnostics.push(diagnostic('project.build.include.id', path, `Unknown ${includeNames[entry.kind]} ${entry.id}`));
         else if (entry.kind === 'sprites' && !a.value.shapes.some(shape => shape.tilesetId === entry.id)) diagnostics.push(diagnostic('project.build.include.sprites', path, `No shape uses tileset ${entry.id}, so it has no sprite file`));
       });
@@ -34,7 +34,7 @@ export function checkProject(value: PortableProject): ValidationResult<PortableP
       if (destinations.some(other => other !== path && other.startsWith(path + "/"))) diagnostics.push(diagnostic("project.path.collision", "/assets", `A file is also used as a directory: ${path}`));
     }
     for (const kind of assetKinds) {
-      if (assetPaths(m.value, kind).length !== a.value[kind].length) diagnostics.push(diagnostic('project.asset.count', `/assets/${kind}`, 'Paths and assets must have matching lengths'));
+      if (assetPaths(m.value, kind).length !== (a.value[kind] ?? []).length) diagnostics.push(diagnostic('project.asset.count', `/assets/${kind}`, 'Paths and assets must have matching lengths'));
       assetPaths(m.value, kind).forEach((path, i) => {
         if (sources.has(path)) diagnostics.push(diagnostic('project.path.collision', `/assets/${kind}/${i}`, 'An asset cannot overwrite a source or manifest'));
       });
@@ -50,7 +50,7 @@ export function createAssetResolver(project: PortableProject) {
   const byKind = new Map<AssetKind, Map<string, {kind: AssetKind; asset: PortableAsset; path: string}>>();
   for (const kind of assetKinds) {
     const ids = new Map<string, {kind: AssetKind; asset: PortableAsset; path: string}>();
-    project.assets[kind].forEach((asset, i) => {
+    (project.assets[kind] ?? []).forEach((asset, i) => {
       const entry = {kind, asset, path: assetPaths(project.manifest, kind)[i]};
       ids.set(asset.id, entry); byPath.set(entry.path, entry);
     });

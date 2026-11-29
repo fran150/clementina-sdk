@@ -102,6 +102,50 @@
           }
         }
       }
+    },
+    "hitboxes": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "Collision boxes in pixels from the shape's origin; the game tests them with ActorHits and the map routines.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height",
+          "type"
+        ],
+        "description": "A hitbox",
+        "properties": {
+          "x": {
+            "type": "integer",
+            "minimum": -128,
+            "maximum": 127
+          },
+          "y": {
+            "type": "integer",
+            "minimum": -128,
+            "maximum": 127
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,15}$",
+            "description": "A hit type name. The build numbers the project's names as bits: HIT_<NAME>; at most eight per project."
+          }
+        }
+      }
     }
   }
 }

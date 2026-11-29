@@ -24,6 +24,28 @@ export function assetRuleDiagnostics(asset: PortableAsset): ClementinaDiagnostic
     case 'clementina-background':
       if (asset.cells.length !== asset.width * asset.height) diagnostics.push(diagnostic('asset.background.cells', '/cells', 'Cell count must equal width times height'));
       if (asset.width * asset.height > MAX_BACKGROUND_CELLS) diagnostics.push(diagnostic('asset.background.size', '/cells', 'A background may hold at most 200000 cells'));
+      diagnostics.push(...boxDiagnostics(asset.boxes ?? [], asset.width * 8, asset.height * 8));
+      diagnostics.push(...uniqueIds(asset.objects ?? [], '/objects'), ...uniqueIds(asset.regions ?? [], '/regions'));
+      (asset.objects ?? []).forEach((object, index) => {
+        if (object.x >= asset.width * 8 || object.y >= asset.height * 8) diagnostics.push(diagnostic('asset.object.bounds', `/objects/${index}`, `Object ${object.id} lies outside the map`));
+      });
+      {
+        const names = new Set<string>();
+        (asset.regions ?? []).forEach((region, index) => {
+          if (names.has(region.name.toLowerCase())) diagnostics.push(diagnostic('asset.region.name', `/regions/${index}/name`, 'Region names must be unique'));
+          names.add(region.name.toLowerCase());
+          if (region.x + region.width > asset.width * 8 || region.y + region.height > asset.height * 8) diagnostics.push(diagnostic('asset.region.bounds', `/regions/${index}`, `Region ${region.name} lies outside the map`));
+        });
+      }
+      break;
+    case 'clementina-stamp':
+      if (asset.cells.length !== asset.width * asset.height) diagnostics.push(diagnostic('asset.stamp.cells', '/cells', 'Cell count must equal width times height'));
+      diagnostics.push(...boxDiagnostics(asset.boxes ?? [], asset.width * 8, asset.height * 8));
+      break;
+    case 'clementina-shape':
+      (asset.hitboxes ?? []).forEach((box, index) => {
+        if (box.x + box.width > 127 || box.y + box.height > 127) diagnostics.push(diagnostic('asset.hitbox.bounds', `/hitboxes/${index}`, 'A hitbox must end within 127 pixels of the origin'));
+      });
       break;
     case 'clementina-overlay':
       diagnostics.push(...placeholderDiagnostics(asset.placeholders));
@@ -42,6 +64,22 @@ export function assetRuleDiagnostics(asset: PortableAsset): ClementinaDiagnostic
       break;
   }
   return diagnostics;
+}
+
+/** Collision boxes must lie inside the map or stamp they belong to. */
+function boxDiagnostics(boxes: ReadonlyArray<{x: number; y: number; width: number; height: number}>, width: number, height: number): ClementinaDiagnostic[] {
+  return boxes.flatMap((box, index) => box.x + box.width > width || box.y + box.height > height
+    ? [diagnostic('asset.box.bounds', `/boxes/${index}`, 'A collision box lies outside the grid')] : []);
+}
+
+/** Layer items need ids unique within their layer. */
+function uniqueIds(items: ReadonlyArray<{id: string}>, path: string): ClementinaDiagnostic[] {
+  const ids = new Set<string>();
+  return items.flatMap((item, index) => {
+    const duplicate = ids.has(item.id);
+    ids.add(item.id);
+    return duplicate ? [diagnostic('asset.layer.id', `${path}/${index}/id`, 'Ids must be unique within a layer')] : [];
+  });
 }
 
 type Placeholder = {id: string; name: string; col: number; row: number; width: number; height: number};

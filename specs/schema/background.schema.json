@@ -88,6 +88,139 @@
           }
         }
       }
+    },
+    "boxes": {
+      "type": "array",
+      "maxItems": 4096,
+      "description": "Collision boxes in map pixels. The build turns them into a grid of 8x8 cells for MapProbe and MapHits.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height",
+          "type"
+        ],
+        "description": "A collision box",
+        "properties": {
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,15}$",
+            "description": "A hit type name. The build numbers the project's names as bits: HIT_<NAME>; at most eight per project."
+          }
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "maxItems": 1024,
+      "description": "Things the game places, such as enemies or items, at map pixels.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+            "description": "The game's object type; the build numbers types as OBJ_<TYPE>."
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "description": "A byte the game interprets."
+          }
+        }
+      }
+    },
+    "regions": {
+      "type": "array",
+      "maxItems": 255,
+      "description": "Named rectangles in map pixels: rooms, camera bounds, checkpoints.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        }
+      }
     }
   }
 }

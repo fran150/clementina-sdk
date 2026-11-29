@@ -15,8 +15,8 @@ export function assetReferenceDiagnostics(set: PortableAssetSet): ClementinaDiag
   set.shapes.forEach((asset, index) => {
     if (!tilesets.has(asset.tilesetId)) diagnostics.push(diagnostic('asset.reference', `/shapes/${index}/tilesetId`, `Unknown tileset ${asset.tilesetId}`));
   });
-  for (const kind of ['backgrounds', 'overlays'] as const) {
-    set[kind].forEach((asset, index) => {
+  for (const kind of ['backgrounds', 'overlays', 'stamps'] as const) {
+    (set[kind] ?? []).forEach((asset, index) => {
       diagnostics.push(...tilesetReferenceDiagnostics(asset, tilesets).map(item => ({...item, path: `/${kind}/${index}${item.path}`})));
     });
   }

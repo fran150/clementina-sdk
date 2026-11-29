@@ -27,7 +27,7 @@ export type StudioSessionV2 = StudioProjectV2 & {format?: string; version?: numb
 
 const KIND_FOLDERS: Record<keyof PortableAssetSet, string> = {
  palettes: "palettes", paletteConfigs: "palette-configs", tilesets: "tilesets", backgrounds: "backgrounds",
- overlays: "overlays", shapes: "shapes", animations: "animations", instruments: "instruments", sounds: "sounds", songs: "songs",
+ overlays: "overlays", stamps: "stamps", shapes: "shapes", animations: "animations", instruments: "instruments", sounds: "sounds", songs: "songs",
 };
 
 /** A file name from an asset name: letters, digits, dot, dash and underscore. */
@@ -50,7 +50,7 @@ export function importStudioProject(session: StudioSessionV2, name: string): Por
  const manifest: ClementinaProjectManifest = {
   format: "clementina-project", version: 1, name: name.trim() || "Game",
   target: {machine: "clementina-6502"},
-  assets: {palettes: [], paletteConfigs: [], tilesets: [], backgrounds: [], overlays: [], shapes: [], animations: [], instruments: [], sounds: [], songs: []},
+  assets: {palettes: [], paletteConfigs: [], tilesets: [], backgrounds: [], overlays: [], stamps: [], shapes: [], animations: [], instruments: [], sounds: [], songs: []},
   build: {
    outputDirectory: "build",
    assembly: {sources: ["src/main.s"], linkerConfig: "link.cfg", outputName: "game", loadAddress: ASSEMBLY_STARTER_LOAD_ADDRESS, entrySymbol: "game_start"},
@@ -59,7 +59,9 @@ export function importStudioProject(session: StudioSessionV2, name: string): Por
  };
  for (const kind of Object.keys(KIND_FOLDERS) as Array<keyof PortableAssetSet>) {
   const used = new Set<string>();
-  manifest.assets[kind] = (assets[kind] as Array<{name: string}>).map(asset => {
+  const list = (assets[kind] ?? []) as Array<{name: string}>;
+  if (kind === "stamps" && !list.length) continue;
+  manifest.assets[kind] = list.map(asset => {
    const stem = fileStem(asset.name);
    let path = `assets/${KIND_FOLDERS[kind]}/${stem}.json`;
    for (let n = 2; used.has(path.toLowerCase()); n++) path = `assets/${KIND_FOLDERS[kind]}/${stem}-${n}.json`;

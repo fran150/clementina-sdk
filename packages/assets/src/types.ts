@@ -49,6 +49,18 @@ export interface ShapeSprite {
   flipY: boolean;
 }
 
+/**
+ * A collision box with a named hit type. The build numbers a project's type
+ * names as bits (HIT_<NAME>), so one test can ask about several at once.
+ */
+export interface HitBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  type: string;
+}
+
 /** An ordered group of sprites from one tileset. */
 export interface ShapeAsset {
   format: 'clementina-shape';
@@ -62,6 +74,8 @@ export interface ShapeAsset {
   originX?: number;
   originY?: number;
   sprites: ShapeSprite[];
+  /** Boxes in pixels from the origin, for ActorHits and the map routines. */
+  hitboxes?: HitBox[];
 }
 
 export interface AnimationFrame {
@@ -100,6 +114,47 @@ export interface BackgroundAsset {
   tilesetId: string;
   altTilesetId: string;
   cells: BackgroundCell[];
+  /** Collision boxes in map pixels; the build turns them into a grid of 8x8 cells. */
+  boxes?: HitBox[];
+  /** Things the game places, in map pixels. */
+  objects?: MapObject[];
+  /** Named rectangles in map pixels: rooms, camera bounds, checkpoints. */
+  regions?: MapRegion[];
+}
+
+/** Something the game places on a map, such as an enemy or an item. */
+export interface MapObject {
+  id: string;
+  /** The game's object type; the build numbers types as OBJ_<TYPE>. */
+  type: string;
+  x: number;
+  y: number;
+  /** A byte the game interprets. */
+  value?: number;
+}
+
+/** A named rectangle on a map. */
+export interface MapRegion {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A reusable group of background cells, with optional collision boxes. */
+export interface StampAsset {
+  format: 'clementina-stamp';
+  version: 1;
+  id: string;
+  name: string;
+  tilesetId: string;
+  altTilesetId: string;
+  width: number;
+  height: number;
+  cells: BackgroundCell[];
+  boxes?: HitBox[];
 }
 
 export type OverlayCell = BackgroundCell;
@@ -195,6 +250,8 @@ export interface PortableAssetSet {
   tilesets: TilesetAsset[];
   backgrounds: BackgroundAsset[];
   overlays: OverlayAsset[];
+  /** Absent in sets written before stamps existed: none. */
+  stamps?: StampAsset[];
   shapes: ShapeAsset[];
   animations: AnimationAsset[];
   instruments: InstrumentAsset[];

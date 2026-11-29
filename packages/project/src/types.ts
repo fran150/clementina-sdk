@@ -41,7 +41,7 @@ export interface ClementinaProjectManifest<A = number> {
  target:{machine:"clementina-6502";phi2Hz?:number};
  /** The BASIC program that runs last. Without one, the generated loader BRUNs build.assembly. */
  program?:{entry:string};
- assets:{palettes:string[];paletteConfigs:string[];tilesets:string[];backgrounds:string[];overlays:string[];shapes:string[];animations:string[];instruments?:string[];sounds?:string[];songs?:string[]};
+ assets:{palettes:string[];paletteConfigs:string[];tilesets:string[];backgrounds:string[];overlays:string[];stamps?:string[];shapes:string[];animations:string[];instruments?:string[];sounds?:string[];songs?:string[]};
  build?:ProjectBuild<A>;
 }
 /** A kind's asset paths; the audio kinds may be left out of a manifest. */

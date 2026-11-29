@@ -15,7 +15,7 @@ export const libraryDirectory = join(dirname(fileURLToPath(import.meta.url)), '.
 export const librarySources = [
   'zp.s', 'core.s', 'mia-index.s', 'location.s', 'load.s', 'sd-load.s', 'items.s', 'relocate.s', 'palette.s', 'tileset.s', 'overlay.s',
   'bg_draw.s', 'bg_load.s', 'sprite_load.s', 'sprite_draw.s', 'animation.s', 'audio.s', 'song.s', 'sound.s', 'video.s',
-  'clock.s', 'input.s',
+  'clock.s', 'input.s', 'stream.s', 'map.s', 'text.s', 'util.s',
 ] as const;
 /** Machine definitions generated from specs/: KERN_*, VIA and zero-page bounds, plus MIA's registers, ids and RAM layout. */
 export const systemIncludes = ['clementina.inc', 'mia.inc'] as const;
@@ -28,7 +28,7 @@ export const LIBRARY_ASSET_TYPE = {paletteConfig: 1, tileset: 2, background: 3, 
 export const LIBRARY_DESCRIPTOR = {
   TYPE: 0, LOC: 1, DEFAULT: 4, SIZE: 7, PATH: 10,
   BPP1: 12,
-  WIDTH: 12, HEIGHT: 14, WIN_COL: 16, WIN_ROW: 18, WIN_COLS: 20, WIN_ROWS: 22,
+  WIDTH: 12, HEIGHT: 14, WIN_COL: 16, WIN_ROW: 18, WIN_COLS: 20, WIN_ROWS: 22, GRID: 24, OBJECTS: 26, REGIONS: 28,
   HOLES: 12, HOLE_TABLE: 13,
   SHAPES: 12, ANIMS: 13, ITEMS: 14, LOCS: 16,
   VOICES: 12,

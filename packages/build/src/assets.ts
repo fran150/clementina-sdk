@@ -7,9 +7,11 @@ import {bankLocation} from '@clementina/lib';
 import {encodeIncludedAsset} from './asset-encoding.js';
 import {identifier} from './asset-names.js';
 import {renderAssetsInc, renderAssetsS} from './asset-render.js';
+import {gameTypeDiagnostics, gameTypes, mapTables, residentSprites, stampTables, type GameTypes, type MapTables, type ResidentAnimation, type ResidentShape, type StampTable} from './game-data.js';
 
 export {renderAssetsInc, renderAssetsS} from './asset-render.js';
 export {identifier} from './asset-names.js';
+export * from './game-data.js';
 
 export interface PlannedSlot {
   name: string;
@@ -46,6 +48,10 @@ export interface PlannedAsset {
   voiceOffsets?: Array<number | null>;
   entries?: number;
   bpp?: 1 | 3;
+  /** Sprite files: their shapes and animations as sprite stream tables. */
+  resident?: {shapes: ResidentShape[]; animations: ResidentAnimation[]};
+  /** Backgrounds: the map's grid, objects and regions. */
+  map?: MapTables;
 }
 
 export interface MemoryReport {
@@ -65,6 +71,10 @@ export interface AssetBuildPlan {
   assetsInc: string;
   assetsS: string;
   report: MemoryReport;
+  /** Hit and object type names, numbered by their place. */
+  types: GameTypes;
+  /** Every stamp, for MapStamp. */
+  stamps: StampTable[];
 }
 
 const PREFIX: Record<ProjectAssetBuildKind, string> = {paletteConfig: 'PAL', tileset: 'CHR', background: 'BG', overlay: 'OVL', sprites: 'SPR', song: 'SONG', sound: 'SFX'};
@@ -154,6 +164,8 @@ export function planAssetBuild(project: PortableProject): ValidationResult<Asset
   // Files named by the build fill in around those the manifest names.
   for (const entry of config.include) if (entry.file) files.add(entry.file.toUpperCase());
 
+  const types = gameTypes(project.assets);
+  diagnostics.push(...gameTypeDiagnostics(types));
   const planned: PlannedAsset[] = [];
   config.include.forEach((entry, index) => {
     const path = `/build/assets/include/${index}`;
@@ -167,13 +179,28 @@ export function planAssetBuild(project: PortableProject): ValidationResult<Asset
     asset.path = `${folder}/${asset.file}`;
     asset.placeholders?.forEach(placeholder => { placeholder.label = nextLabel(labels, `${asset.label}_${identifier(placeholder.name)}`); });
     asset.items?.forEach(item => { item.label = nextLabel(labels, item.label); });
+    if (entry.kind === 'sprites' && asset.items) {
+      const itemLabels = new Map(asset.items.map(item => [item.id, item.label]));
+      const shapes = asset.items.filter(i => i.kind === 'shape').map(i => project.assets.shapes.find(s => s.id === i.id)!);
+      const animations = asset.items.filter(i => i.kind === 'animation').map(i => project.assets.animations.find(a => a.id === i.id)!);
+      const tables = residentSprites(shapes, animations, itemLabels, types, path);
+      diagnostics.push(...tables.diagnostics);
+      asset.resident = {shapes: tables.shapes, animations: tables.animations};
+    }
+    if (entry.kind === 'background') {
+      const map = project.assets.backgrounds.find(b => b.id === entry.id)!;
+      asset.map = mapTables(map, asset.label, types, path, diagnostics);
+      asset.map.regions?.forEach(region => { region.label = nextLabel(labels, region.label); });
+    }
 
     diagnostics.push(...slotDiagnostics(asset, slot, path));
     planned.push(asset);
   });
 
   const report = memoryReport(folder, slots, planned, diagnostics);
-  const plan: AssetBuildPlan = {folder, slots, assets: planned, assetsInc: '', assetsS: '', report};
+  const stamps = stampTables(project.assets.stamps ?? [], types);
+  stamps.forEach(stamp => { stamp.label = nextLabel(labels, stamp.label); });
+  const plan: AssetBuildPlan = {folder, slots, assets: planned, assetsInc: '', assetsS: '', report, types, stamps};
   plan.assetsInc = renderAssetsInc(plan);
   plan.assetsS = renderAssetsS(plan);
   return result(plan, diagnostics);

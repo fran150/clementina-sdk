@@ -287,6 +287,139 @@ export const schemas = {
             }
           }
         }
+      },
+      "boxes": {
+        "type": "array",
+        "maxItems": 4096,
+        "description": "Collision boxes in map pixels. The build turns them into a grid of 8x8 cells for MapProbe and MapHits.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "type"
+          ],
+          "description": "A collision box",
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "type": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,15}$",
+              "description": "A hit type name. The build numbers the project's names as bits: HIT_<NAME>; at most eight per project."
+            }
+          }
+        }
+      },
+      "objects": {
+        "type": "array",
+        "maxItems": 1024,
+        "description": "Things the game places, such as enemies or items, at map pixels.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type",
+            "x",
+            "y"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+            },
+            "type": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$",
+              "description": "The game's object type; the build numbers types as OBJ_<TYPE>."
+            },
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255,
+              "description": "A byte the game interprets."
+            }
+          }
+        }
+      },
+      "regions": {
+        "type": "array",
+        "maxItems": 255,
+        "description": "Named rectangles in map pixels: rooms, camera bounds, checkpoints.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name",
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+            },
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          }
+        }
       }
     }
   },
@@ -518,6 +651,50 @@ export const schemas = {
             },
             "flipY": {
               "type": "boolean"
+            }
+          }
+        }
+      },
+      "hitboxes": {
+        "type": "array",
+        "maxItems": 8,
+        "description": "Collision boxes in pixels from the shape's origin; the game tests them with ActorHits and the map routines.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "type"
+          ],
+          "description": "A hitbox",
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -128,
+              "maximum": 127
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -128,
+              "maximum": 127
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 255
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 255
+            },
+            "type": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,15}$",
+              "description": "A hit type name. The build numbers the project's names as bits: HIT_<NAME>; at most eight per project."
             }
           }
         }
@@ -888,6 +1065,143 @@ export const schemas = {
       }
     }
   },
+  "stamp": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://clementina.dev/schema/stamp.schema.json",
+    "title": "Clementina stamp",
+    "description": "A reusable group of background cells to paint maps with, optionally with collision boxes. Games can also place stamps at run time.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "format",
+      "version",
+      "id",
+      "name",
+      "tilesetId",
+      "altTilesetId",
+      "width",
+      "height",
+      "cells"
+    ],
+    "properties": {
+      "format": {
+        "const": "clementina-stamp"
+      },
+      "version": {
+        "const": 1
+      },
+      "id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+      },
+      "name": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+      },
+      "tilesetId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+      },
+      "altTilesetId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+      },
+      "width": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 40
+      },
+      "height": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 25
+      },
+      "cells": {
+        "type": "array",
+        "maxItems": 1000,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tile",
+            "paletteBank",
+            "flipX",
+            "flipY",
+            "priority",
+            "chrAlt"
+          ],
+          "properties": {
+            "tile": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "paletteBank": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 15
+            },
+            "flipX": {
+              "type": "boolean"
+            },
+            "flipY": {
+              "type": "boolean"
+            },
+            "priority": {
+              "type": "boolean"
+            },
+            "chrAlt": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "boxes": {
+        "type": "array",
+        "maxItems": 64,
+        "description": "Collision boxes in the stamp's pixels; painting copies them into the map.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "type"
+          ],
+          "description": "A collision box",
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 320
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 320
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 320
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 320
+            },
+            "type": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,15}$",
+              "description": "A hit type name. The build numbers the project's names as bits: HIT_<NAME>; at most eight per project."
+            }
+          }
+        }
+      }
+    }
+  },
   "project": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://clementina.dev/schema/project.schema.json",
@@ -1058,6 +1372,15 @@ export const schemas = {
               "minLength": 1
             },
             "description": "Optional. Song files (`*.song.json`)."
+          },
+          "stamps": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Stamp files (`*.stamp.json`): groups of background cells to paint maps with and to place at run time."
           }
         },
         "description": "Every asset file in the project, one list per kind. Listing an asset makes it part of the project (validated, opened by Studio); `build` decides what reaches the SD card."

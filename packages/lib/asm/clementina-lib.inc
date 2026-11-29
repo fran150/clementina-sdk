@@ -43,6 +43,9 @@ CL_D_WIN_COL  = 16          ; the window's first column, 2 bytes
 CL_D_WIN_ROW  = 18          ; its first row, 2 bytes
 CL_D_WIN_COLS = 20          ; its columns, 2 bytes
 CL_D_WIN_ROWS = 22          ; its rows, 2 bytes
+CL_D_GRID     = 24          ; a map's collision grid: its row table, or 0
+CL_D_OBJECTS  = 26          ; its object table, or 0
+CL_D_REGIONS  = 28          ; its region table, or 0
 ; Overlay
 CL_D_HOLES    = 12          ; placeholder count
 CL_D_HOLE_TABLE = 13        ; pointer: column, row, width, height per placeholder
@@ -81,7 +84,18 @@ CL_ANIM_DRAWN    = 10          ; sprites the current frame uses
 CL_ANIM_FLAGS    = 11          ; bit 7: running
 CL_ANIM_SIZE     = 12
 
-; TickAnimation's result in A.
+; An actor: an animation playing somewhere, for the sprite stream. The game
+; allocates CL_ACTOR_SIZE bytes for each and may change X, Y, FLAGS and PAL.
+CL_ACT_ANIM      = 0           ; animation table, 2 bytes; 0 when none
+CL_ACT_FRAME     = 2           ; current frame
+CL_ACT_TICKS     = 3           ; ticks left in it
+CL_ACT_X         = 4           ; origin on screen, signed, 2 bytes each
+CL_ACT_Y         = 6
+CL_ACT_FLAGS     = 8           ; bit 0 flip X, bit 1 flip Y: mirrors the whole animation
+CL_ACT_PAL       = 9           ; $80 | palette bank: draw every sprite in it; 0: as authored
+CL_ACTOR_SIZE    = 10
+
+; TickAnimation's and TickAnim's result in A.
 CL_TICK_FRAME = 1           ; a new frame is showing
 CL_TICK_WRAP  = 2           ; ... and it is frame 0 again
 
@@ -118,6 +132,14 @@ CL_STATE_SIZE = 42
 .global cl_hide_sprites, cl_set_sprite_count
 .global cl_set_layers, cl_set_chr_banks, cl_set_scroll, cl_set_viewport
 .global cl_wait_tick, cl_read_pad, cl_key_held
+.global cl_sprites_begin, cl_sprites_end, cl_put_shape
+.global cl_play_anim, cl_start_anim, cl_tick_anim, cl_put_anim, cl_actor_frame
+.global cl_actor_hits, cl_actor_box
+.global cl_camera_init, cl_camera_set, cl_camera_bounds, cl_camera_region, cl_camera_x, cl_camera_y
+.global cl_map_probe, cl_map_hits, cl_actor_map_hits, cl_next_spawn, cl_forget_spawns, cl_map_reset, cl_region_at, cl_region_ptr
+.global cl_map_set_cell, cl_map_stamp
+.global cl_text_layer, cl_text_attr, cl_text_base, cl_text_at, cl_print_char, cl_print_str, cl_print_bcd, cl_print_dec
+.global cl_random, cl_seed_random, cl_read_pad_pressed, cl_pad_pressed, cl_set_colors, cl_cycle_colors, cl_clear_bss
 
 ; ---------------------------------------------------------------------------
 ; Argument helpers
@@ -592,6 +614,334 @@ loop:   pla
         inx
         cpx #CL_STATE_SIZE
         bne loop
+.endmacro
+
+; ---------------------------------------------------------------------------
+; The sprite stream: shapes and actors drawn each frame from CPU tables
+; ---------------------------------------------------------------------------
+
+; cl__table name: the address of a shape's or animation's table, which the
+; build labels name_DATA (PutShape SHAPE_HERO reads SHAPE_HERO_DATA).
+.macro cl__table dst, name
+        lda #<.ident(.concat(.string(name), "_DATA"))
+        sta dst
+        lda #>.ident(.concat(.string(name), "_DATA"))
+        sta dst+1
+.endmacro
+; cl__actor: the actor's address in cl_a0/cl_a1.
+.macro cl__actor actor
+        lda #<(actor)
+        sta cl_a0
+        lda #>(actor)
+        sta cl_a1
+.endmacro
+
+; SpritesBegin [first]: starts this frame's sprites at OAM record first (0).
+.macro SpritesBegin first
+    .ifblank first
+        lda #0
+    .else
+        lda first
+    .endif
+        jsr cl_sprites_begin
+.endmacro
+; SpritesEnd: hides the records the last frame used and this one didn't,
+; and sets the sprite count. A = the records this frame used.
+.macro SpritesEnd
+        jsr cl_sprites_end
+.endmacro
+; PutShape shape, x, y[, flips[, palette]]: appends a shape's sprites with
+; its origin at (x, y), words that may be negative. flips: bit 0 mirrors X,
+; bit 1 Y. palette: a bank 0-15 that replaces every sprite's own.
+.macro PutShape shape, xpos, ypos, flips, palette
+        cl__table cl_a0, shape
+        cl__word cl_a2, xpos
+        cl__word cl_a4, ypos
+    .ifblank flips
+        stz cl_a6
+    .else
+        cl__byte cl_a6, flips
+    .endif
+    .ifblank palette
+        stz cl_a7
+    .else
+        lda palette
+        ora #$80
+        sta cl_a7
+    .endif
+        jsr cl_put_shape
+.endmacro
+; PlayAnim actor, anim: starts anim on the actor unless it already plays it.
+.macro PlayAnim actor, anim
+        cl__actor actor
+        cl__table cl_a2, anim
+        jsr cl_play_anim
+.endmacro
+; StartAnim actor, anim: starts anim from its first frame, even if playing.
+.macro StartAnim actor, anim
+        cl__actor actor
+        cl__table cl_a2, anim
+        jsr cl_start_anim
+.endmacro
+; TickAnim actor: one 60 Hz tick. A = CL_TICK_FRAME on a new frame, with
+; CL_TICK_WRAP when the animation went back to its first frame.
+.macro TickAnim actor
+        cl__actor actor
+        jsr cl_tick_anim
+.endmacro
+; PutAnim actor: appends the actor's current frame to the sprite stream.
+.macro PutAnim actor
+        cl__actor actor
+        jsr cl_put_anim
+.endmacro
+; ActorPos actor, x, y: moves the actor's origin (words).
+.macro ActorPos actor, xpos, ypos
+        cl__word actor+CL_ACT_X, xpos
+        cl__word actor+CL_ACT_Y, ypos
+.endmacro
+; ActorHits a, b: A = the hitbox types of a that touch one of b's boxes,
+; X = the types of b's boxes that touch one of a's. 0 and 0: no contact.
+.macro ActorHits actor_a, actor_b
+        cl__actor actor_a
+        lda #<(actor_b)
+        sta cl_a2
+        lda #>(actor_b)
+        sta cl_a3
+        jsr cl_actor_hits
+.endmacro
+
+; ---------------------------------------------------------------------------
+; Maps and the camera
+; ---------------------------------------------------------------------------
+
+; CameraInit map, x, y[, set]: shows a map (a background loaded whole into
+; MIA RAM) with the screen's top-left at map pixel (x, y), in viewport mode
+; 5 on background table set 0 or 1. The camera may go anywhere on the map.
+.macro CameraInit map, xpos, ypos, set
+        cl__asset map
+        sta cl_a0
+        stx cl_a1
+        cl__word cl_a2, xpos
+        cl__word cl_a4, ypos
+    .ifblank set
+        stz cl_a6
+    .else
+        cl__byte cl_a6, set
+    .endif
+        jsr cl_camera_init
+.endmacro
+; CameraSet x, y: moves the camera, clamped to its bounds, and draws what
+; came into view. cl_camera_x and cl_camera_y hold where it ended up.
+.macro CameraSet xpos, ypos
+        cl__word cl_a2, xpos
+        cl__word cl_a4, ypos
+        jsr cl_camera_set
+.endmacro
+; CameraBounds left, top, right, bottom: where the screen's top-left may go.
+.macro CameraBounds left, top, right, bottom
+        cl__word cl_a0, left
+        cl__word cl_a2, top
+        cl__word cl_a4, right
+        cl__word cl_a6, bottom
+        jsr cl_camera_bounds
+.endmacro
+; CameraRegion region: keeps the screen inside one of the map's regions
+; (MAP_<MAP>_<REGION>). Call CameraSet after it to apply it.
+.macro CameraRegion region
+        lda region
+        jsr cl_camera_region
+.endmacro
+; MapProbe map, x, y: A = the hit type bits (HIT_*) of the map cell under
+; that pixel; 0 and carry set outside the map.
+.macro MapProbe map, xpos, ypos
+        cl__asset map
+        sta cl_a0
+        stx cl_a1
+        cl__word cl_a2, xpos
+        cl__word cl_a4, ypos
+        jsr cl_map_probe
+.endmacro
+; MapHits map, x, y, width, height: A = the hit type bits of every map cell
+; the rectangle of pixels touches.
+.macro MapHits map, xpos, ypos, width, height
+        cl__asset map
+        sta cl_a0
+        stx cl_a1
+        cl__word cl_a2, xpos
+        cl__word cl_a4, ypos
+        cl__byte cl_a6, width
+        cl__byte cl_a7, height
+        jsr cl_map_hits
+.endmacro
+; ActorMapHits actor, map: A = the hit type bits of every map cell under
+; the actor's hitboxes.
+.macro ActorMapHits actor, map
+        cl__actor actor
+        cl__asset map
+        sta cl_a2
+        stx cl_a3
+        jsr cl_actor_map_hits
+.endmacro
+; NextSpawn map, left, top, right, bottom: the next object in that area of
+; map pixels that hasn't spawned; carry set when none is left. Its x is in
+; cl_a0/cl_a1, y in cl_a2/cl_a3, type (OBJ_*) in cl_a4, value in cl_a5.
+.macro NextSpawn map, left, top, right, bottom
+        cl__word cl_a2, left
+        cl__word cl_a4, top
+        cl__word cl_a6, right
+        cl__word cl_a8, bottom
+        cl__asset map
+        sta cl_a0
+        stx cl_a1
+        jsr cl_next_spawn
+.endmacro
+; ForgetSpawns map: every object of the map may spawn again.
+.macro ForgetSpawns map
+        cl__asset map
+        sta cl_a0
+        stx cl_a1
+        jsr cl_forget_spawns
+.endmacro
+; MapReset map: the collision grid as built, and every object may spawn
+; again. Load the map again as well to restore its cells.
+.macro MapReset map
+        cl__asset map
+        sta cl_a0
+        stx cl_a1
+        jsr cl_map_reset
+.endmacro
+; RegionAt map, x, y: A = the first region holding that pixel; carry set
+; if none does.
+.macro RegionAt map, xpos, ypos
+        cl__asset map
+        sta cl_a0
+        stx cl_a1
+        cl__word cl_a2, xpos
+        cl__word cl_a4, ypos
+        jsr cl_region_at
+.endmacro
+; MapSetCell map, column, row, tile, attribute, bits: changes one map cell,
+; its hit type bits and, if the camera shows it, the screen.
+.macro MapSetCell map, col, row, tile, attr, bits
+        cl__word cl_a2, col
+        cl__word cl_a4, row
+        cl__byte cl_a6, tile
+        cl__byte cl_a7, attr
+        cl__byte cl_a8, bits
+        cl__asset map
+        sta cl_a0
+        stx cl_a1
+        jsr cl_map_set_cell
+.endmacro
+; MapStamp map, column, row, stamp: places a stamp (STAMP_*) with its
+; top-left at that cell, with its tiles, attributes and hit types.
+.macro MapStamp map, col, row, stamp
+        cl__word cl_a2, col
+        cl__word cl_a4, row
+        cl__table cl_a6, stamp
+        cl__asset map
+        sta cl_a0
+        stx cl_a1
+        jsr cl_map_stamp
+.endmacro
+
+; ---------------------------------------------------------------------------
+; Text
+; ---------------------------------------------------------------------------
+
+; TextLayer layer: 0 the overlay (the default), 1-8 background table 0-7.
+.macro TextLayer layer
+        lda layer
+        jsr cl_text_layer
+.endmacro
+; TextAttr attribute: the cell attribute of the characters that follow.
+.macro TextAttr attr
+        lda attr
+        jsr cl_text_attr
+.endmacro
+; TextBase base: added to every character code to make its tile.
+.macro TextBase base
+        lda base
+        jsr cl_text_base
+.endmacro
+; TextAt column, row: where the next character goes.
+.macro TextAt col, row
+        cl__byte cl_a0, col
+        cl__byte cl_a1, row
+        jsr cl_text_at
+.endmacro
+; PrintChar character: at the cursor, which moves on.
+.macro PrintChar char
+        lda char
+        jsr cl_print_char
+.endmacro
+; PrintStr string: a zero-terminated string at a label.
+.macro PrintStr string
+        lda #<(string)
+        sta cl_a0
+        lda #>(string)
+        sta cl_a1
+        jsr cl_print_str
+.endmacro
+; PrintBcd value: a BCD byte's two digits.
+.macro PrintBcd value
+        lda value
+        jsr cl_print_bcd
+.endmacro
+; PrintDec value, digits: a word in decimal, zero-padded to 1-5 digits.
+.macro PrintDec value, digits
+        cl__word cl_a0, value
+        cl__byte cl_a2, digits
+        jsr cl_print_dec
+.endmacro
+
+; ---------------------------------------------------------------------------
+; Utilities
+; ---------------------------------------------------------------------------
+
+; ClearBss: zeroes BSS, the library's too. Call it before anything else.
+.macro ClearBss
+        jsr cl_clear_bss
+.endmacro
+; Random: A = a pseudo-random byte. Keeps X and Y.
+.macro Random
+        jsr cl_random
+.endmacro
+; SeedRandom value: a word to start the generator from.
+.macro SeedRandom value
+    .if .match(.left(1, {value}), #)
+        lda #<(.right(.tcount({value})-1, {value}))
+        ldx #>(.right(.tcount({value})-1, {value}))
+    .else
+        lda value
+        ldx value+1
+    .endif
+        jsr cl_seed_random
+.endmacro
+; ReadPadPressed player: A = the CL_PAD_* bits held (as ReadPad);
+; cl_pad_pressed = the bits pressed since this player's last call.
+.macro ReadPadPressed player
+        ldx player
+        jsr cl_read_pad_pressed
+.endmacro
+; SetColors bank, first, count, colors: count RGB565 words at a label into
+; palette bank `bank` from color `first`.
+.macro SetColors bank, first, count, colors
+        cl__byte cl_a0, bank
+        cl__byte cl_a1, first
+        cl__byte cl_a2, count
+        lda #<(colors)
+        sta cl_a3
+        lda #>(colors)
+        sta cl_a4
+        jsr cl_set_colors
+.endmacro
+; CycleColors bank, first, count: rotates count colors one place.
+.macro CycleColors bank, first, count
+        cl__byte cl_a0, bank
+        cl__byte cl_a1, first
+        cl__byte cl_a2, count
+        jsr cl_cycle_colors
 .endmacro
 
 .endif
