@@ -33,6 +33,10 @@ For graphics:
   `npm run pack-drawings -- <project folder>` in Clementina Studio: every tile
   keeps its number, so shapes, maps and stamps that use it stay right;
   `--check` fails when the tiles are out of date with the drawings;
+- a character or object is one drawing used as a sprite (Studio's Sprite
+  panel, or the drawing's `sprite` setup): origin, collision boxes and named
+  animations live in the drawing, and Studio makes its shapes (`<name>_1`…)
+  and animations from it; don't build sprite shapes from tiles by hand;
 - tile 0 of every bank stays blank;
 - inspect at native 320×200;
 - one hardware sprite is 8×8;
