@@ -16,6 +16,14 @@ A tileset is one CHR bank:
 - 16×16 authoring grid
 - whole-tileset mode of 1bpp or 3bpp
 
+Clementina Studio makes a tileset's tiles from drawings: pictures with frames,
+kept in `assets/drawings/` (a Studio file, not part of the portable asset
+schema). Each drawing names the tileset it packs into; every inked 8×8 cell
+becomes a tile, reusing one that already holds the same pixels, mirrored or
+not. Each cell remembers its tile, so editing a drawing keeps tile numbers and
+shapes, maps and stamps keep pointing at the right art. Edit the drawings, not
+the CHR bytes.
+
 `authoring.tilePaletteBanks` preserves the palette bank each tile was drawn against.
 It is not CHR runtime data, but it is portable because another editor/agent needs it.
 Compositions are also portable authoring metadata.

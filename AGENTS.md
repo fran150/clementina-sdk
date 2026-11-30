@@ -21,6 +21,19 @@ For project and asset work:
 
 For graphics:
 
+- draw first, then make tiles: art is made as Clementina Studio drawings
+  (`assets/drawings/*.drawing.json`, pictures of any size with frames), and a
+  tileset's tiles are what Studio packs from them; never write tile pixels
+  into a tileset's `chr` by hand or from a script;
+- the person decides the tile banks: each drawing names the bank (tileset) it
+  packs into, and what is on screen together must come from the banks loaded
+  together. Keep the project's bank layout; propose and ask before adding a
+  bank or moving a drawing to another;
+- after editing drawing files without Studio open, run
+  `npm run pack-drawings -- <project folder>` in Clementina Studio: every tile
+  keeps its number, so shapes, maps and stamps that use it stay right;
+  `--check` fails when the tiles are out of date with the drawings;
+- tile 0 of every bank stays blank;
 - inspect at native 320×200;
 - one hardware sprite is 8×8;
 - larger characters are shapes made from multiple sprites;
