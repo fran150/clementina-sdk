@@ -97,7 +97,7 @@
       "result": "68944 numeric bytes of coherent MIA video state; not encoded pixels"
     },
     "audio": {
-      "result": "80 numeric bytes of MIA audio registers $12000-$1204F, with live sequencer note index and running/taken status at voice offsets 9-11; read-only snapshot"
+      "result": "96 numeric bytes of MIA audio registers $12000-$1205F (header, voices, filter), with live sequencer note index and running/taken status at voice offsets 9-11; read-only snapshot. An emulator older than audio layout 3 returns 80 bytes ($12000-$1204F)"
     },
     "run": {
       "result": "execution state",

@@ -181,7 +181,7 @@ export interface OverlayAsset {
 /** What a song's SET_* opcodes put on a voice between notes. */
 export interface InstrumentAsset {
   format: 'clementina-instrument';
-  version: 1;
+  version: 2;
   id: string;
   name: string;
   wave: number;
@@ -191,6 +191,30 @@ export interface InstrumentAsset {
   sustain: number;
   release: number;
   volume: number;
+  /** Hard sync and ring modulation from the previous voice (voice 3 for voice 0). */
+  sync?: boolean;
+  ring?: boolean;
+  /** The voice goes through the song's filter. */
+  filter?: boolean;
+  /** Up to 8 frames played at the start of each note, before the instrument's own waveform. */
+  frames?: InstrumentFrame[];
+}
+
+/**
+ * One 1/60 s frame at the start of a note: a waveform and a pitch, in
+ * semitones from the note or, with `fixed`, a note of its own (0 = C0).
+ */
+export interface InstrumentFrame {
+  wave: number;
+  pitch: number;
+  fixed?: boolean;
+}
+
+/** The filter a song's filtered instruments go through: cutoff in Hz, resonance 0-255, MODE bits. */
+export interface SongFilter {
+  cutoff: number;
+  resonance: number;
+  mode: number;
 }
 
 /** One 60 Hz frame of a sound effect: the values written to its voice. */
@@ -204,7 +228,7 @@ export interface SoundFrame {
 
 export interface SoundAsset {
   format: 'clementina-sound';
-  version: 1;
+  version: 2;
   id: string;
   name: string;
   attack: number;
@@ -240,7 +264,18 @@ export interface SongAsset {
   beatsPerBar: number;
   length: number;
   loopStart?: number;
+  /** Set when the song starts, if any of its notes play a filtered instrument; DEFAULT_SONG_FILTER when absent. */
+  filter?: SongFilter;
   voices: SongVoice[];
+}
+
+/** Bytes a program loads as they are (levels, tables, text), base64-encoded in `bytes`. */
+export interface DataAsset {
+  format: 'clementina-data';
+  version: 1;
+  id: string;
+  name: string;
+  bytes: string;
 }
 
 /** All portable assets referenced by one project. */
@@ -257,4 +292,6 @@ export interface PortableAssetSet {
   instruments: InstrumentAsset[];
   sounds: SoundAsset[];
   songs: SongAsset[];
+  /** Absent in sets written before data assets existed: none. */
+  data?: DataAsset[];
 }

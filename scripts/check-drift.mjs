@@ -478,6 +478,7 @@ export function checkMia(report, specs, mia, rom) {
   same('audio.json', 'masterVolume.default', audio.masterVolume.default, 'MIA_AUDIO_MASTER_VOLUME_DEFAULT');
   same('audio.json', 'voiceVolume.default', audio.voiceVolume.default, 'MIA_AUDIO_VOICE_VOLUME_DEFAULT');
   table(report, 'audio.json', audio.waveforms, e => `MIA_AUDIO_WAVE_${e.name.toUpperCase()}`, e => e.id, mia.names(/^MIA_AUDIO_WAVE_/), v);
+  same('audio.json', 'waveformReservedBits', audio.waveformReservedBits, 'MIA_AUDIO_WAVEFORM_RESERVED');
   for (const [name, offset] of Object.entries(audio.voiceOffsets)) same('audio.json', `voiceOffsets.${name}`, offset, `MIA_AUDIO_VOICE_${name}`);
   const audioCommands = {enable: 'ENABLE', stop: 'STOP', reset: 'RESET', sequencerLoad: 'SEQ_LOAD', sequencerStart: 'SEQ_START', sequencerStop: 'SEQ_STOP', voiceTake: 'VOICE_TAKE', voiceRelease: 'VOICE_RELEASE', sequencerSetBase0: 'SEQ_SET_BASE0', sequencerSetBase1: 'SEQ_SET_BASE1', sequencerSetBase2: 'SEQ_SET_BASE2', sequencerSetBase3: 'SEQ_SET_BASE3'};
   for (const [name, id] of Object.entries(audio.commands)) {
@@ -485,6 +486,7 @@ export function checkMia(report, specs, mia, rom) {
     same('audio.json', `commands.${name}`, hex(id), `MIA_CMD_AUDIO_${audioCommands[name]}`);
   }
   table(report, 'audio.json', audio.sequencer.opcodes, e => `MIA_SEQ_OP_${e.name}`, e => e.id, mia.names(/^MIA_SEQ_OP_/), v);
+  same('audio.json', 'sequencer.modFilterBit', 2 ** audio.sequencer.modFilterBit, 'MIA_SEQ_MOD_FILTER');
   for (const e of audio.sequencer.opcodes) romCopies(report, 'audio.json', rom, `MIA_SEQ_OP_${e.name}`, e.id);
   same('audio.json', 'sequencer.decodeBudgetOpcodes', audio.sequencer.decodeBudgetOpcodes, 'MIA_SEQ_DECODE_BUDGET');
   same('audio.json', 'sequencer.catchupBudgetEvents', audio.sequencer.catchupBudgetEvents, 'MIA_SEQ_CATCHUP_BUDGET');
@@ -549,7 +551,7 @@ export function checkMia(report, specs, mia, rom) {
     }
   }
   const checkedElsewhere = new Set(['MIA_AUDIO_VOICE_VOLUME_DEFAULT', 'MIA_CTX_DEPTH']);
-  for (const [prefix, file] of [['MIA_CTX_', 'mia-registers.json'], ['MIA_AUDIO_HEADER_', 'audio.json'], ['MIA_AUDIO_STATUS_', 'audio.json'], ['MIA_AUDIO_FLAG_', 'audio.json'], ['MIA_AUDIO_VOICE_', 'audio.json'], ['MIA_AUDIO_CONTROL_', 'audio.json'],
+  for (const [prefix, file] of [['MIA_CTX_', 'mia-registers.json'], ['MIA_AUDIO_HEADER_', 'audio.json'], ['MIA_AUDIO_STATUS_', 'audio.json'], ['MIA_AUDIO_FLAG_', 'audio.json'], ['MIA_AUDIO_VOICE_', 'audio.json'], ['MIA_AUDIO_CONTROL_', 'audio.json'], ['MIA_AUDIO_FILTER_', 'audio.json'],
     ['MIA_SD_CONTROL_', 'storage.json'], ['MIA_SD_STATUS_', 'storage.json'], ['MIA_SD_CARD_', 'storage.json'], ['MIA_FS_OPEN_', 'storage.json'], ['MIA_FS_DIR_', 'storage.json']]) {
     for (const [name, header] of mia.names(new RegExp(`^${prefix}`))) if (!generated.has(name) && !checkedElsewhere.has(name)) report.extra(file, name, header);
   }
@@ -614,14 +616,14 @@ export function checkRom(report, specs, rom) {
   report.same('basic.json', 'tokens.special.MON', t.special.MON, () => rom.value('TOKEN_MON', 'basic'), 'token.s TOKEN_MON');
   for (const [key, name] of [['statementBoundaryAddress', 'NEWSTT2'], ['currentLineAddress', 'CURLIN'], ['variableTablePointerAddress', 'VARTAB']]) report.same('basic.json', `runtimeDebug.${key}`, basic.runtimeDebug[key], () => rom.value(name, 'basic'), `the ROM build (${name})`);
   // The ROM has no label where NEWSTT starts a new line: it is the instruction
-  // after the STA CURLIN+1 (85 42) that follows NEWSTT2.
+  // after the STA CURLIN+1 (85 42) between NEWSTT and NEWSTT2.
   report.same('basic.json', 'runtimeDebug.lineStartAddress', basic.runtimeDebug.lineStartAddress, () => {
-    const start = rom.value('NEWSTT2', 'basic'), curlinHigh = rom.value('CURLIN', 'basic') + 1;
+    const start = rom.value('NEWSTT', 'basic'), end = rom.value('NEWSTT2', 'basic'), curlinHigh = rom.value('CURLIN', 'basic') + 1;
     const seg = rom.segments.find(s => start >= s.start && start < s.start + s.size);
-    for (let addr = start; addr < Math.min(start + 64, seg.start + seg.size - 1); addr++) {
+    for (let addr = start; addr < Math.min(end, seg.start + seg.size - 1); addr++) {
       if (rom.bin[seg.offset + addr - seg.start] === 0x85 && rom.bin[seg.offset + addr + 1 - seg.start] === curlinHigh) return addr + 2;
     }
-    throw Error('no STA CURLIN+1 after NEWSTT2');
+    throw Error('no STA CURLIN+1 between NEWSTT and NEWSTT2');
   }, 'the ROM build (after STA CURLIN+1 in NEWSTT)');
 
   const sidecar = basic.savedProgram.styleSidecar;

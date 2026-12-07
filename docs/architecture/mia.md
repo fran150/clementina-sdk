@@ -12,7 +12,7 @@ and `specs/mia-ram-map.json` records every block and gap.
 | --- | --- |
 | `$00000-$10D4F` | Video |
 | `$11000-$1107F` | Input, clock snapshot at `$11078` |
-| `$12000-$1204F` | Audio |
+| `$12000-$1205F` | Audio |
 | `$13000-$13BFF` | SD/FS |
 | `$14000-$3FFFF` | Programs |
 
@@ -39,8 +39,8 @@ Configuration: `$FFE2/$FFE3`. Field ids: `specs/mia-config.json`.
 | `$50-$6F` | MIA input |
 | `$70-$DF` | MIA video |
 | `$E0-$E5` | MIA SD/FS |
-| `$E6-$EF` | MIA audio |
-| `$F0-$FF` | ROM kernel; never change them |
+| `$E6-$F0` | MIA audio |
+| `$F1-$FF` | ROM kernel; never change them |
 
 MIA configures its own ids at reset; every other id resets to zeros. The kernel
 re-seeks the MIA ids before each use. Every id, its owner, name and reset

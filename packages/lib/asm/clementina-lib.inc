@@ -27,6 +27,7 @@ CL_OVERLAY    = 4
 CL_SPRITES    = 5
 CL_SONG       = 6
 CL_SOUND      = 7
+CL_DATA       = 8           ; bytes loaded as they are
 
 CL_D_TYPE     = 0           ; asset type
 CL_D_LOC      = 1           ; where it is now, 3 bytes; CL_NOT_LOADED if nowhere

@@ -4,20 +4,30 @@
 // "./audio" export. This module and its Studio validator re-export have no
 // platform-specific runtime dependencies. Structural parameter types let both
 // Studio records and portable assets use the same compiler.
-import type {InstrumentAsset, SongAsset, SongNote, SongVoice, SoundAsset, SoundFrame} from './types.js';
+import type {InstrumentAsset, SongAsset, SongFilter, SongNote, SongVoice, SoundAsset, SoundFrame} from './types.js';
 
 /** MIA's sequencer tick rate: song positions and NOTE/TIE/REST durations count these. MIA mixes 2 output samples per tick, at 48 kHz. */
 export const AUDIO_SAMPLE_RATE = 24000;
 export const AUDIO_VOICE_COUNT = 4;
 /** Sequencer opcodes (clementina-mia docs/audio-sequencer.md). */
-export const SEQ_OP = {END: 0, NOTE: 1, REST: 2, SET_WAVE: 3, SET_ADSR: 4, SET_PAN: 5, SET_VOL: 6, SET_PULSE: 7, JUMP: 8, TIE: 9} as const;
+export const SEQ_OP = {END: 0, NOTE: 1, REST: 2, SET_WAVE: 3, SET_ADSR: 4, SET_PAN: 5, SET_VOL: 6, SET_PULSE: 7, JUMP: 8, TIE: 9, SET_MOD: 10, SET_FILTER: 11} as const;
+/** SET_MOD's flags bit that routes the voice through the filter (SYNC and RING use CONTROL's bits). */
+export const SEQ_MOD_FILTER = 16;
 /** Offsets in one 16-byte voice record. */
-export const VOICE_REG = {FREQ_L: 0, FREQ_H: 1, PULSE_WIDTH: 2, ATTACK_DECAY: 3, SUSTAIN_RELEASE: 4, WAVEFORM: 5, PAN: 6, CONTROL: 7, VOLUME: 8} as const;
-export const VOICE_CONTROL_GATE = 1, VOICE_CONTROL_RESET_PHASE = 2;
-const MAX_FREQ = 0xFFFF, MAX_EVENT_SAMPLES = 0xFFFFFF;
+export const VOICE_REG = {FREQ_L: 0, FREQ_H: 1, PULSE_WIDTH: 2, ATTACK_DECAY: 3, SUSTAIN_RELEASE: 4, WAVEFORM: 5, PAN: 6, CONTROL: 7, VOLUME: 8, MOD_SOURCE: 12} as const;
+export const VOICE_CONTROL_GATE = 1, VOICE_CONTROL_RESET_PHASE = 2, VOICE_CONTROL_SYNC = 4, VOICE_CONTROL_RING = 8;
+/** Offsets in the filter block, which follows the four voice records ($12050). */
+export const FILTER_REG = {CUTOFF_L: 0, CUTOFF_H: 1, RESONANCE: 2, MODE: 3, ROUTE: 4} as const;
+export const FILTER_MODE_LOW_PASS = 1, FILTER_MODE_BAND_PASS = 2, FILTER_MODE_HIGH_PASS = 4, FILTER_CUTOFF_MAX = 20000;
+const MAX_FREQ = 0xFFFF, MAX_EVENT_SAMPLES = 0xFFFFFF, TOP_NOTE = 95;
+/** An instrument's start frame lasts 1/60 s, in sequencer ticks. */
+export const INSTRUMENT_FRAME_SAMPLES = AUDIO_SAMPLE_RATE / 60;
+export const MAX_INSTRUMENT_FRAMES = 8;
+/** The filter a song sets when it has filtered instruments but no filter of its own. */
+export const DEFAULT_SONG_FILTER: SongFilter = {cutoff: 2000, resonance: 0, mode: FILTER_MODE_LOW_PASS};
 
-export type InstrumentData = Pick<InstrumentAsset, 'id' | 'wave' | 'pulse' | 'attack' | 'decay' | 'sustain' | 'release' | 'volume'>;
-export type SongData = Pick<SongAsset, 'bpm' | 'length' | 'loopStart' | 'voices'> & {stepsPerBeat: number};
+export type InstrumentData = Pick<InstrumentAsset, 'id' | 'wave' | 'pulse' | 'attack' | 'decay' | 'sustain' | 'release' | 'volume' | 'sync' | 'ring' | 'filter' | 'frames'>;
+export type SongData = Pick<SongAsset, 'bpm' | 'length' | 'loopStart' | 'voices' | 'filter'> & {stepsPerBeat: number};
 export type SoundData = Pick<SoundAsset, 'attack' | 'decay' | 'sustain' | 'release' | 'pan' | 'frames'>;
 
 /** The frequency register value (Hz x 16) of a semitone, equal temperament with A4 = 440 Hz. */
@@ -52,7 +62,14 @@ export interface CompiledSong {
  * A note is a NOTE, which starts it with its own attack. A legato note, and
  * the part of a note that carries on past the loop start, is a TIE instead:
  * it changes the pitch of the note that is sounding without a new attack, or
- * starts its own when the voice is released.
+ * starts its own when the voice is released. An instrument's start frames
+ * play first, each a SET_WAVE and 1/60 s of NOTE or TIE, then a TIE at the
+ * note's pitch carries on in the instrument's own waveform.
+ *
+ * A voice whose notes use sync, ring or the filter gets a SET_MOD with each
+ * instrument, its source the previous voice. When any note goes through the
+ * filter, the first voice with notes sets the song's filter (SET_FILTER) at
+ * its start and its loop start.
  */
 export function compileSong(song: SongData, instruments: readonly InstrumentData[]): CompiledSong {
   const byId = new Map(instruments.map(instrument => [instrument.id, instrument]));
@@ -60,8 +77,19 @@ export function compileSong(song: SongData, instruments: readonly InstrumentData
   const at = (step: number): number => stepSample(song, step);
   const end = at(song.length);
   const loop = song.loopStart;
-  const voices = song.voices.map(voice => voice.notes.length ? compileVoice(voice, byId, at, song.length, loop) : null);
+  const filtered = song.voices.some(voice => voice.notes.some(note => byId.get(note.instrumentId)?.filter));
+  const filterVoice = filtered ? song.voices.findIndex(voice => voice.notes.length) : -1;
+  const filter = song.filter ?? DEFAULT_SONG_FILTER;
+  const filterOps = [SEQ_OP.SET_FILTER, filter.cutoff & 255, filter.cutoff >> 8, filter.resonance, filter.mode];
+  const voices = song.voices.map((voice, index) => voice.notes.length
+    ? compileVoice(voice, index, byId, at, song.length, loop, index === filterVoice ? filterOps : null)
+    : null);
   return {voices, samples: end, loopSample: loop === undefined ? null : at(loop)};
+}
+
+/** An instrument's SET_MOD flags: SYNC and RING in CONTROL's bits, and the filter's. */
+function modFlags(instrument: InstrumentData | undefined): number {
+  return instrument ? (instrument.sync ? VOICE_CONTROL_SYNC : 0) | (instrument.ring ? VOICE_CONTROL_RING : 0) | (instrument.filter ? SEQ_MOD_FILTER : 0) : 0;
 }
 
 type Segment = {from: number; to: number; note?: SongNote; continued?: boolean};
@@ -105,11 +133,14 @@ function appendTimedEvent(output: number[], opcode: typeof SEQ_OP.NOTE | typeof 
 }
 
 /** Compile one voice to a relocatable sequencer opcode stream. */
-function compileVoice(voice: SongVoice, byId: Map<string, InstrumentData>, at: (step: number) => number, length: number, loop: number | undefined): CompiledVoice {
+function compileVoice(voice: SongVoice, index: number, byId: Map<string, InstrumentData>, at: (step: number) => number, length: number, loop: number | undefined, filterOps: number[] | null): CompiledVoice {
   const {segments, loopSegment} = voiceSegments(voice, length, loop);
+  // Only a voice that uses them sends SET_MOD, from the previous voice.
+  const modSource = voice.notes.some(note => modFlags(byId.get(note.instrumentId))) ? (index + AUDIO_VOICE_COUNT - 1) % AUDIO_VOICE_COUNT : null;
 
   const out: number[] = [];
   out.push(SEQ_OP.SET_PAN, voice.pan & 255);
+  if (filterOps) out.push(...filterOps);
   // What the voice holds, as far as the track knows. No setting is known at
   // the start - a sound effect may have changed any of them - nor where
   // playback arrives from two places, the loop start. The gate counts as
@@ -120,11 +151,19 @@ function compileVoice(voice: SongVoice, byId: Map<string, InstrumentData>, at: (
   let gate: boolean | undefined = false;
   let loopOffset: number | null = null;
   let notes = 0;
-  segments.forEach((segment, index) => {
-    if (loop !== undefined && index === loopSegment) {
+  /** Send a setting unless the voice already has it. */
+  const set = (setting: string, opcode: number, values: number[]): void => {
+    const value = values[0] * 65536 + (values[1] ?? 0) * 256 + (values[2] ?? 0);
+    if (state[setting] === value) return;
+    state[setting] = value;
+    out.push(opcode, ...values);
+  };
+  segments.forEach((segment, position) => {
+    if (loop !== undefined && position === loopSegment) {
       loopOffset = out.length;
       state = {};
       gate = undefined;
+      if (filterOps) out.push(...filterOps);
     }
     const samples = at(segment.to) - at(segment.from);
     if (!segment.note) {
@@ -135,13 +174,24 @@ function compileVoice(voice: SongVoice, byId: Map<string, InstrumentData>, at: (
     const note = segment.note;
     const instrument = byId.get(note.instrumentId);
     const tie = (segment.continued || note.legato) && gate !== false;
-    if (instrument) for (const [setting, opcode, ...values] of instrumentOps(instrument)) {
-      const value = values[0] * 256 + (values[1] ?? 0);
-      if (state[setting] === value) continue;
-      state[setting] = value;
-      out.push(opcode, ...values);
+    // A note that carries on another plays no start frames.
+    const frames = !tie && instrument?.frames?.length ? instrument.frames : [];
+    if (instrument) for (const [setting, opcode, ...values] of instrumentOps(instrument, modSource)) {
+      if (!(setting === 'wave' && frames.length)) set(setting, opcode, values);
     }
-    appendTimedEvent(out, tie ? SEQ_OP.TIE : SEQ_OP.NOTE, samples, noteFrequency(note.pitch));
+    let left = samples;
+    frames.forEach((frame, k) => {
+      if (left <= 0) return;
+      const pitch = frame.fixed ? frame.pitch : Math.min(TOP_NOTE, Math.max(0, note.pitch + frame.pitch));
+      const frameSamples = Math.min(INSTRUMENT_FRAME_SAMPLES, left);
+      set('wave', SEQ_OP.SET_WAVE, [frame.wave]);
+      appendTimedEvent(out, k ? SEQ_OP.TIE : SEQ_OP.NOTE, frameSamples, noteFrequency(pitch));
+      left -= frameSamples;
+    });
+    if (left > 0) {
+      if (frames.length) set('wave', SEQ_OP.SET_WAVE, [instrument!.wave]);
+      appendTimedEvent(out, tie || frames.length ? SEQ_OP.TIE : SEQ_OP.NOTE, left, noteFrequency(note.pitch));
+    }
     gate = true;
     if (!segment.continued) notes++;
   });
@@ -154,14 +204,16 @@ function compileVoice(voice: SongVoice, byId: Map<string, InstrumentData>, at: (
   return {bytes: Uint8Array.from(out), loop: loopOffset, notes};
 }
 
-/** The SET_* opcodes that put an instrument on a voice. */
-function instrumentOps(instrument: InstrumentData): Array<[string, number, ...number[]]> {
-  return [
+/** The SET_* opcodes that put an instrument on a voice; SET_MOD only with a source. */
+function instrumentOps(instrument: InstrumentData, modSource: number | null): Array<[string, number, ...number[]]> {
+  const ops: Array<[string, number, ...number[]]> = [
     ['wave', SEQ_OP.SET_WAVE, instrument.wave],
     ['adsr', SEQ_OP.SET_ADSR, instrument.attack << 4 | instrument.decay, instrument.sustain << 4 | instrument.release],
     ['pulse', SEQ_OP.SET_PULSE, instrument.pulse],
     ['volume', SEQ_OP.SET_VOL, instrument.volume],
   ];
+  if (modSource !== null) ops.push(['mod', SEQ_OP.SET_MOD, modFlags(instrument), modSource]);
+  return ops;
 }
 
 /**
@@ -189,5 +241,5 @@ export function soundWrites(sound: SoundData): Array<Array<[number, number]>> {
   return output;
 }
 
-export {validateStudioInstruments, validateStudioSongs, validateStudioSounds} from './studio-audio-validation.js';
+export {isAudioWaveform, validateStudioInstruments, validateStudioSongs, validateStudioSounds} from './studio-audio-validation.js';
 export type {StudioInstrumentRecord, StudioSongRecord, StudioSoundRecord} from './studio-audio-validation.js';

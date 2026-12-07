@@ -13,7 +13,8 @@
     "project": "clementina-project",
     "instrument": "clementina-instrument",
     "sound": "clementina-sound",
-    "song": "clementina-song"
+    "song": "clementina-song",
+    "data": "clementina-data"
   },
   "constraints": {
     "paletteColors": 8,
@@ -55,6 +56,8 @@
       20,
       400
     ],
-    "audioTickHz": 24000
+    "audioTickHz": 24000,
+    "maxDataPerProject": 255,
+    "maxDataBytes": 507904
   }
 }

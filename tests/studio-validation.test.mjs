@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {checkStudioProjectV2, normalizeStudioProjectV2, validateStudioProject, fromStudioProjectV2} from '@clementina/project';
+import {checkStudioProjectV2, normalizeStudioProjectV2, validateStudioProject, fromStudioProjectV2, toStudioProjectV2} from '@clementina/project';
 
 const fixture = async () => JSON.parse(await readFile(new URL('fixtures/studio-v2.json', import.meta.url), 'utf8'));
 const changed = (source, edit) => {const value = structuredClone(source); edit(value); return value;};
@@ -58,6 +58,17 @@ test('Studio export reports oversized legacy shape canvases instead of clipping 
   assert.throws(() => fromStudioProjectV2(studio), /canvas exceeds the portable 320 x 200 pixel limit/);
 });
 
+test('Studio v2 accepts the waveform bits, alone and combined', async () => {
+  const source = await fixture();
+  const sid = changed(source, p => {
+    p.instruments[0].wave = 0x20;
+    p.sounds[0].frames[0].wave = 0x50;
+  });
+  assert.equal(checkStudioProjectV2(sid).ok, true);
+  validateStudioProject(sid);
+  assert.equal(fromStudioProjectV2(sid).instruments[0].wave, 0x20);
+});
+
 test('Studio v2 rejects broken references, ranges and duplicate identities', async () => {
   const source = await fixture();
   const invalid = [
@@ -71,7 +82,9 @@ test('Studio v2 rejects broken references, ranges and duplicate identities', asy
     p => {p.animations[0].frames[0].ticks = 0;},
     p => {p.animations.push({...p.animations[0]});},
     p => {p.instruments[0].sustain = 16;},
-    p => {p.sounds[0].frames[0].wave = 5;},
+    p => {p.sounds[0].frames[0].wave = 4;},
+    p => {p.sounds[0].frames[0].wave = 0x21;},
+    p => {p.instruments[0].wave = 0x100;},
     p => {p.songs[0].voices[0].notes[0].instrumentId = 'missing';},
     p => {p.songs[0].voices.pop();},
   ];
@@ -82,4 +95,21 @@ test('Studio v2 rejects broken references, ranges and duplicate identities', asy
   }
   assert.equal(checkStudioProjectV2(null).ok, false);
   assert.equal(checkStudioProjectV2([]).ok, false);
+});
+
+test('Studio v2 keeps data assets, and rejects bad ones', async () => {
+  const source = await fixture();
+  const withData = changed(source, p => {
+    p.data = [{id: 'data:level1', name: 'Level1', bytes: Buffer.from([1, 2, 3, 250]).toString('base64')}];
+  });
+  validateStudioProject(withData);
+  const portable = fromStudioProjectV2(withData);
+  assert.deepEqual(portable.data, [{format: 'clementina-data', version: 1, id: 'data:level1', name: 'Level1', bytes: 'AQID+g=='}]);
+  assert.deepEqual(toStudioProjectV2(portable).data, withData.data);
+  assert.equal(fromStudioProjectV2(source).data, undefined, 'no data: no list');
+  for (const edit of [
+    p => {p.data = [{id: 'd', name: 'D', bytes: ''}];},
+    p => {p.data = [{id: 'd', name: 'D', bytes: 'AQID'}, {id: 'd', name: 'E', bytes: 'AQID'}];},
+    p => {p.data = [{id: 'd', name: '9D', bytes: 'AQID'}];},
+  ]) assert.throws(() => validateStudioProject(changed(source, edit)));
 });

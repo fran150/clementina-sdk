@@ -231,9 +231,14 @@ export class EmulatorClient {
   video() {
     return this.call('video', {}, (value): value is number[] => isByteArray(value, 68944));
   }
-  /** Audio register block at $12000-$1204F, with live sequencer fields. */
+  /**
+   * Audio register block at $12000-$1205F (header, voices, filter), with live
+   * sequencer fields; 80 bytes ($12000-$1204F, no filter) from an emulator
+   * older than audio layout 3.
+   */
   audio() {
-    return this.call('audio', {}, (value): value is number[] => isByteArray(value, 80));
+    return this.call('audio', {}, (value): value is number[] =>
+      Array.isArray(value) && (value.length === 96 || value.length === 80) && isByteArray(value, value.length));
   }
   /**
    * Reset, boot the ROM, enter the plan through the real BASIC command path,

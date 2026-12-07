@@ -158,7 +158,7 @@ export const basicKeywordEntries: readonly BasicKeywordEntry[] = [
   {
     "keyword": "RUN",
     "kind": "statement",
-    "syntax": "RUN [line]",
+    "syntax": "RUN [line] | RUN path",
     "arguments": [
       {
         "name": "line",
@@ -167,9 +167,15 @@ export const basicKeywordEntries: readonly BasicKeywordEntry[] = [
         "min": 0,
         "max": 63999,
         "note": "Omitted: the first line."
+      },
+      {
+        "name": "path",
+        "type": "path",
+        "optional": true,
+        "note": "Anything but a line number after RUN is a path, a string expression. The program is loaded as LOAD does, keeping the memory top; this works inside a running program too, which it replaces."
       }
     ],
-    "summary": "Clears variables, arrays, strings, the DATA pointer and the FOR/GOSUB stack, then runs the program from its start or from the given line."
+    "summary": "Clears variables, the DATA pointer and the FOR/GOSUB stack, then runs the program from its start or a line; with a path, first loads it from the SD card."
   },
   {
     "keyword": "IF",
@@ -1374,11 +1380,11 @@ export const basicKeywordEntries: readonly BasicKeywordEntry[] = [
         "name": "waveform",
         "type": "number",
         "min": 0,
-        "max": 4,
-        "note": "0 sine, 1 pulse, 2 saw, 3 triangle, 4 noise."
+        "max": 248,
+        "note": "Waveform bits: 8 sine, 16 triangle, 32 saw, 64 pulse, 128 noise, added together to combine; 0 is silent, and a value with bit 0, 1 or 2 set gives ILLEGAL QUANTITY."
       }
     ],
-    "summary": "Selects a voice's waveform: 0 sine, 1 pulse, 2 saw, 3 triangle or 4 noise."
+    "summary": "Selects a voice's waveforms: 8 sine, 16 triangle, 32 saw, 64 pulse, 128 noise, added together to combine."
   },
   {
     "keyword": "NOTE",
@@ -2173,6 +2179,41 @@ export const basicKeywordEntries: readonly BasicKeywordEntry[] = [
       }
     ],
     "summary": "Loads a PRG file at its header address and jumps to it, with the BANK bank mapped; it never returns to BASIC."
+  },
+  {
+    "keyword": "FILTER",
+    "kind": "statement",
+    "syntax": "FILTER cutoff,resonance,mode,voices",
+    "arguments": [
+      {
+        "name": "cutoff",
+        "type": "number",
+        "min": 0,
+        "max": 20000,
+        "note": "Hz."
+      },
+      {
+        "name": "resonance",
+        "type": "number",
+        "min": 0,
+        "max": 255
+      },
+      {
+        "name": "mode",
+        "type": "number",
+        "min": 0,
+        "max": 7,
+        "note": "1 low-pass, 2 band-pass, 4 high-pass, added together; 0 passes nothing."
+      },
+      {
+        "name": "voices",
+        "type": "number",
+        "min": 0,
+        "max": 15,
+        "note": "1, 2, 4 and 8 for voices 0-3, added together; 0 sends none through it."
+      }
+    ],
+    "summary": "Sets the sound filter: its cutoff, resonance and mode, and which voices go through it."
   },
   {
     "keyword": "NTREAD",
@@ -3096,7 +3137,7 @@ export const basicKeywordEntries: readonly BasicKeywordEntry[] = [
       {
         "name": "music",
         "type": "string",
-        "note": "MML music string, compiled at once: notes A-G with # + -, a length and dots, R rest, O octave, < >, L length, T tempo in quarter notes a minute (default 120), V volume, W waveform, & tie, | loop point. A number out of range (T outside 1-255, O over 7, V over 15, W over 4, a length outside 1-64) gives ILLEGAL QUANTITY."
+        "note": "MML music string, compiled at once: notes A-G with # + -, a length and dots, R rest, O octave, < >, L length, T tempo in quarter notes a minute (default 120), V volume, W waveform, & tie, | loop point. A number out of range (T outside 1-255, O over 7, V over 15, W with bit 0, 1 or 2 set, a length outside 1-64) gives ILLEGAL QUANTITY."
       },
       {
         "name": "address",

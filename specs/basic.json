@@ -38,14 +38,14 @@
     "unrepresentable": "a stored attribute that breaks the raw-tile rule (the bit set on a printable character, as POKE 770 can make the editor pen do, or clear on another one) cannot be detokenized"
   },
   "runtimeDebug": {
-    "statementBoundaryAddress": 7825,
+    "statementBoundaryAddress": 7874,
     "lineStartAddress": 7865,
     "currentLineAddress": 65,
     "variableTablePointerAddress": 53,
     "directModeLine": 65535,
-    "source": "current ROM kernel.lbl symbols NEWSTT2=$1E91, CURLIN=$0041 and VARTAB=$0035 (ARYTAB follows at $0037)",
+    "source": "current ROM kernel.lbl symbols NEWSTT2=$1EC2, CURLIN=$0041 and VARTAB=$0035 (ARYTAB follows at $0037)",
     "behavior": "NEWSTT2 runs at every statement boundary, after the previous statement ran and before NEWSTT loads the next line, so CURLIN there is still the line that just ran. lineStartAddress ($1EB9, the TYA after NEWSTT stores CURLIN+1) runs only when a new numbered line starts (RUN, GOTO, GOSUB, falling through, a false IF), with CURLIN already that line and before its first statement; statements after a colon, and a RETURN to the middle of a line, do not pass it. Line breakpoints and line steps use lineStartAddress, filtered by the little-endian CURLIN value",
-    "lineStartSource": "no ROM label yet: check-drift finds it as the instruction after the STA CURLIN+1 that follows NEWSTT2"
+    "lineStartSource": "no ROM label: check-drift finds it as the instruction after NEWSTT's STA CURLIN+1, before NEWSTT2"
   },
   "savedProgram": {
     "contents": "raw TXTTAB..VARTAB bytes; no PRG header",
@@ -79,7 +79,7 @@
     "special": {"MON": 254},
     "extensionPrefix": 255,
     "extension": [
-      "BCOLOR", "SNDON", "SNDOFF", "SNDCLR", "VOL", "WAVE", "NOTE", "FREQ", "GATE", "ADSR", "PULSE", "PAN", "BGON", "BGOFF", "BGMODE", "BGSET", "SCROLL", "BGBANK", "BGALT", "SPRON", "SPROFF", "SPRCOUNT", "SPRBANK", "CHRMODE", "CHRPLANE", "PALETTE", "VIDON", "VIDOFF", "BGCHAR", "CHRLOAD", "PALLOAD", "OAMLOAD", "SPRITE", "SPRTILE", "SPRX", "SPRY", "SPRCOLOR", "SPRFLIP", "SPRPRI", "OPEN", "CLOSE", "BGET#", "BPUT#", "BANK", "BRUN"
+      "BCOLOR", "SNDON", "SNDOFF", "SNDCLR", "VOL", "WAVE", "NOTE", "FREQ", "GATE", "ADSR", "PULSE", "PAN", "BGON", "BGOFF", "BGMODE", "BGSET", "SCROLL", "BGBANK", "BGALT", "SPRON", "SPROFF", "SPRCOUNT", "SPRBANK", "CHRMODE", "CHRPLANE", "PALETTE", "VIDON", "VIDOFF", "BGCHAR", "CHRLOAD", "PALLOAD", "OAMLOAD", "SPRITE", "SPRTILE", "SPRX", "SPRY", "SPRCOLOR", "SPRFLIP", "SPRPRI", "OPEN", "CLOSE", "BGET#", "BPUT#", "BANK", "BRUN", "FILTER"
     ],
     "extension2Prefix": 252,
     "extension2": [
@@ -204,11 +204,12 @@
       },
       {
         "keyword": "RUN", "kind": "statement",
-        "syntax": "RUN [line]",
+        "syntax": "RUN [line] | RUN path",
         "arguments": [
-          {"name": "line", "type": "line-number", "optional": true, "min": 0, "max": 63999, "note": "Omitted: the first line."}
+          {"name": "line", "type": "line-number", "optional": true, "min": 0, "max": 63999, "note": "Omitted: the first line."},
+          {"name": "path", "type": "path", "optional": true, "note": "Anything but a line number after RUN is a path, a string expression. The program is loaded as LOAD does, keeping the memory top; this works inside a running program too, which it replaces."}
         ],
-        "summary": "Clears variables, arrays, strings, the DATA pointer and the FOR/GOSUB stack, then runs the program from its start or from the given line."
+        "summary": "Clears variables, the DATA pointer and the FOR/GOSUB stack, then runs the program from its start or a line; with a path, first loads it from the SD card."
       },
       {
         "keyword": "IF", "kind": "statement",
@@ -823,9 +824,9 @@
         "syntax": "WAVE voice,waveform",
         "arguments": [
           {"name": "voice", "type": "number", "min": 0, "max": 3},
-          {"name": "waveform", "type": "number", "min": 0, "max": 4, "note": "0 sine, 1 pulse, 2 saw, 3 triangle, 4 noise."}
+          {"name": "waveform", "type": "number", "min": 0, "max": 248, "note": "Waveform bits: 8 sine, 16 triangle, 32 saw, 64 pulse, 128 noise, added together to combine; 0 is silent, and a value with bit 0, 1 or 2 set gives ILLEGAL QUANTITY."}
         ],
-        "summary": "Selects a voice's waveform: 0 sine, 1 pulse, 2 saw, 3 triangle or 4 noise."
+        "summary": "Selects a voice's waveforms: 8 sine, 16 triangle, 32 saw, 64 pulse, 128 noise, added together to combine."
       },
       {
         "keyword": "NOTE", "kind": "statement",
@@ -1168,6 +1169,17 @@
           {"name": "run", "type": "number", "optional": true, "min": 0, "max": 65535, "note": "Address jumped to; 0 or omitted jumps to the first byte loaded. BASIC does not return."}
         ],
         "summary": "Loads a PRG file at its header address and jumps to it, with the BANK bank mapped; it never returns to BASIC."
+      },
+      {
+        "keyword": "FILTER", "kind": "statement",
+        "syntax": "FILTER cutoff,resonance,mode,voices",
+        "arguments": [
+          {"name": "cutoff", "type": "number", "min": 0, "max": 20000, "note": "Hz."},
+          {"name": "resonance", "type": "number", "min": 0, "max": 255},
+          {"name": "mode", "type": "number", "min": 0, "max": 7, "note": "1 low-pass, 2 band-pass, 4 high-pass, added together; 0 passes nothing."},
+          {"name": "voices", "type": "number", "min": 0, "max": 15, "note": "1, 2, 4 and 8 for voices 0-3, added together; 0 sends none through it."}
+        ],
+        "summary": "Sets the sound filter: its cutoff, resonance and mode, and which voices go through it."
       },
       {
         "keyword": "NTREAD", "kind": "statement",
@@ -1543,7 +1555,7 @@
         "syntax": "TRACK voice,music[,address]",
         "arguments": [
           {"name": "voice", "type": "number", "min": 0, "max": 3},
-          {"name": "music", "type": "string", "note": "MML music string, compiled at once: notes A-G with # + -, a length and dots, R rest, O octave, < >, L length, T tempo in quarter notes a minute (default 120), V volume, W waveform, & tie, | loop point. A number out of range (T outside 1-255, O over 7, V over 15, W over 4, a length outside 1-64) gives ILLEGAL QUANTITY."},
+          {"name": "music", "type": "string", "note": "MML music string, compiled at once: notes A-G with # + -, a length and dots, R rest, O octave, < >, L length, T tempo in quarter notes a minute (default 120), V volume, W waveform, & tie, | loop point. A number out of range (T outside 1-255, O over 7, V over 15, W with bit 0, 1 or 2 set, a length outside 1-64) gives ILLEGAL QUANTITY."},
           {"name": "address", "type": "number", "optional": true, "min": 0, "max": 16777215, "note": "MIA RAM address for the compiled track. Omitted: $14000 + voice*$1000."}
         ],
         "summary": "Compiles a music string into a voice's background sequencer track in MIA RAM."

@@ -21,7 +21,7 @@
       "const": "clementina-sound"
     },
     "version": {
-      "const": 1
+      "const": 2
     },
     "id": {
       "type": "string",
@@ -87,9 +87,11 @@
             "maximum": 255
           },
           "wave": {
+            "description": "Waveform bits: $08 sine, $10 triangle, $20 saw, $40 pulse, $80 noise, added together to combine; 0 is silent, bits 0-2 clear",
             "type": "integer",
             "minimum": 0,
-            "maximum": 4
+            "maximum": 248,
+            "multipleOf": 8
           },
           "gate": {
             "type": "boolean"

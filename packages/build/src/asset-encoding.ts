@@ -1,7 +1,7 @@
 // Encodes one included asset. Naming, slot checks, and report generation belong
 // to the planner; this module only selects source assets and encodes their bytes.
 import {
-  encodeBackgroundFile, encodeOverlayFile, encodePaletteConfig, encodeSongFile, encodeSoundFile, encodeSpriteFile, encodeTileset,
+  decodeDataBytes, encodeBackgroundFile, encodeOverlayFile, encodePaletteConfig, encodeSongFile, encodeSoundFile, encodeSpriteFile, encodeTileset,
 } from '@clementina/assets';
 import {diagnostic, errorMessage, result, type ValidationResult} from '@clementina/core';
 import type {PortableProject, ProjectAssetInclude} from '@clementina/project';
@@ -65,6 +65,10 @@ export function encodeIncludedAsset(project: PortableProject, entry: ProjectAsse
         const asset = assets.sounds.find(item => item.id === entry.id)!;
         const file = encodeSoundFile(asset);
         return result({...base, name: asset.name, bytes: file.bytes, entries: file.entries}, []);
+      }
+      case 'data': {
+        const asset = (assets.data ?? []).find(item => item.id === entry.id)!;
+        return result({...base, name: asset.name, bytes: decodeDataBytes(asset.bytes)}, []);
       }
     }
   } catch (error) {

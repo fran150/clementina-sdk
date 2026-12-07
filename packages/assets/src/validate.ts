@@ -1,20 +1,23 @@
 import {assertValid, diagnostic, result, schemaDiagnostics, type ClementinaDiagnostic, type ValidationResult} from '@clementina/core';
 import {assetReferenceDiagnostics, animationReferenceDiagnostics, tilesetReferenceDiagnostics} from './asset-references.js';
 import {assetRuleDiagnostics} from './asset-rules.js';
-import type {AnimationAsset, BackgroundAsset, InstrumentAsset, OverlayAsset, StampAsset, PaletteAsset, PaletteConfigAsset, PortableAssetSet, ShapeAsset, SongAsset, SoundAsset, TilesetAsset} from './types.js';
+import type {AnimationAsset, BackgroundAsset, DataAsset, InstrumentAsset, OverlayAsset, StampAsset, PaletteAsset, PaletteConfigAsset, PortableAssetSet, ShapeAsset, SongAsset, SoundAsset, TilesetAsset} from './types.js';
 
-export type PortableAsset = PaletteAsset | PaletteConfigAsset | TilesetAsset | ShapeAsset | AnimationAsset | BackgroundAsset | OverlayAsset | StampAsset | InstrumentAsset | SoundAsset | SongAsset;
-export const assetKinds = ['palettes', 'paletteConfigs', 'tilesets', 'backgrounds', 'overlays', 'stamps', 'shapes', 'animations', 'instruments', 'sounds', 'songs'] as const;
+export type PortableAsset = PaletteAsset | PaletteConfigAsset | TilesetAsset | ShapeAsset | AnimationAsset | BackgroundAsset | OverlayAsset | StampAsset | InstrumentAsset | SoundAsset | SongAsset | DataAsset;
+export const assetKinds = ['palettes', 'paletteConfigs', 'tilesets', 'backgrounds', 'overlays', 'stamps', 'shapes', 'animations', 'instruments', 'sounds', 'songs', 'data'] as const;
 export type AssetKind = typeof assetKinds[number];
 /** Kinds a manifest may leave out; a missing list means no assets of that kind. */
-export const optionalAssetKinds: readonly AssetKind[] = ['stamps', 'instruments', 'sounds', 'songs'];
-export const assetSchemas = {palettes: 'palette', paletteConfigs: 'palette-config', tilesets: 'tileset', backgrounds: 'background', overlays: 'overlay', stamps: 'stamp', shapes: 'shape', animations: 'animation', instruments: 'instrument', sounds: 'sound', songs: 'song'} as const;
+export const optionalAssetKinds: readonly AssetKind[] = ['stamps', 'instruments', 'sounds', 'songs', 'data'];
+export const assetSchemas = {palettes: 'palette', paletteConfigs: 'palette-config', tilesets: 'tileset', backgrounds: 'background', overlays: 'overlay', stamps: 'stamp', shapes: 'shape', animations: 'animation', instruments: 'instrument', sounds: 'sound', songs: 'song', data: 'data'} as const;
 
 /** Validate untrusted JSON without coercion, mutation, or throwing. */
 export function checkAsset(value: unknown, kind?: AssetKind): ValidationResult<PortableAsset> {
   const format = value && typeof value === 'object' ? (value as {format?: unknown}).format : undefined;
   const selected = kind ?? assetKinds.find(candidate => `clementina-${assetSchemas[candidate]}` === format);
   if (!selected) return result(value, [diagnostic('asset.format', '/format', 'Unknown asset format')]);
+  if ((selected === 'instruments' || selected === 'sounds') && (value as {version?: unknown}).version === 1) {
+    return result(value, [diagnostic('asset.version', '/version', 'Version 1 waveforms are the old numbers 0-4; version 2 uses WAVEFORM bits ($08 sine, $10 triangle, $20 saw, $40 pulse, $80 noise), with noise at 1/16 of the old frequency')]);
+  }
   const diagnostics = schemaDiagnostics(assetSchemas[selected], value);
   if (diagnostics.length) return result(value, diagnostics);
   return result(value, assetRuleDiagnostics(value as PortableAsset));
@@ -26,7 +29,7 @@ export function checkAssetSet(value: unknown): ValidationResult<PortableAssetSet
   const set = value as PortableAssetSet;
   const diagnostics: ClementinaDiagnostic[] = [];
   for (const kind of assetKinds) {
-    if (kind === 'stamps' && set[kind] === undefined) continue;
+    if ((kind === 'stamps' || kind === 'data') && set[kind] === undefined) continue;
     if (!Array.isArray(set[kind])) {
       diagnostics.push(diagnostic('asset.collection', `/${kind}`, 'Expected an array'));
       continue;

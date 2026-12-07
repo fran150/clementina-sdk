@@ -1,6 +1,7 @@
 import {diagnostic, errorMessage, result, type ValidationResult} from '@clementina/core';
 import {validateStudioInstruments, validateStudioSounds, validateStudioSongs} from '@clementina/assets/audio';
-import type {StudioProjectV2, StudioTileset, StudioShape, StudioBackground, StudioOverlay} from './studio-v2.js';
+import {checkAsset} from '@clementina/assets';
+import type {StudioProjectV2, StudioTileset, StudioShape, StudioBackground, StudioOverlay, StudioData} from './studio-v2.js';
 
 // Studio v2 is a session format. These compatibility checks retain its accepted
 // input surface; portable assets are checked separately by @clementina/assets.
@@ -36,6 +37,19 @@ export function validateStudioProject(p: StudioProject): void {
  validateStudioInstruments(normalized.instruments??[]);
  validateStudioSounds(normalized.sounds??[]);
  validateStudioSongs(normalized.songs??[],normalized.instruments??[]);
+ validateStudioData(normalized.data??[]);
+}
+
+/** Data assets: unique ids and names, and bytes a data file can hold. */
+export function validateStudioData(list:StudioData[]):void {
+ if(!Array.isArray(list)||list.length>255)throw Error('At most 255 data assets are supported');
+ const ids=new Set<string>(),names=new Set<string>();
+ for(const d of list){
+  if(!d||typeof d.id!=='string'||!d.id.length||ids.has(d.id))throw Error('Data identities must be unique');
+  if(typeof d.name!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(d.name)||names.has(d.name.toUpperCase()))throw Error('Data names must be unique assembly identifiers (1–32 characters)');
+  ids.add(d.id);names.add(d.name.toUpperCase());
+  if(!checkAsset({format:'clementina-data',version:1,...d},'data').ok)throw Error(`Invalid data "${d.name}"`);
+ }
 }
 
 export function validateStudioPaletteLibrary(library:ProjectPalette[]):void {
@@ -189,7 +203,7 @@ export function validateStudioAnimations(animations:Animation[],shapes:Shape[]=[
 
 /** Fill absent v2 collections without changing the caller's session data. */
 export function normalizeStudioProjectV2(p: StudioProjectV2): StudioProjectV2 {
- return {...p, backgrounds:p.backgrounds??[], overlays:p.overlays??[], stamps:p.stamps??[], shapes:p.shapes??[], animations:p.animations??[], instruments:p.instruments??[], sounds:p.sounds??[], songs:p.songs??[]};
+ return {...p, backgrounds:p.backgrounds??[], overlays:p.overlays??[], stamps:p.stamps??[], shapes:p.shapes??[], animations:p.animations??[], instruments:p.instruments??[], sounds:p.sounds??[], songs:p.songs??[], data:p.data??[]};
 }
 
 /** Validate a Studio v2 session with its legacy compatibility rules. */

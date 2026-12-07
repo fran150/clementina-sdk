@@ -4,8 +4,8 @@ import {checkProjectManifest} from './validate.js';
 import {assetPaths, programSources, type ClementinaProjectManifest, type ProjectAssetBuildKind} from './types.js';
 export interface PortableProject { manifest: ClementinaProjectManifest; assets: PortableAssetSet }
 /** The asset list each kind of build entry names; a sprite file is named by its tileset. */
-const includeKinds: Record<ProjectAssetBuildKind, AssetKind> = {paletteConfig: 'paletteConfigs', tileset: 'tilesets', background: 'backgrounds', overlay: 'overlays', sprites: 'tilesets', song: 'songs', sound: 'sounds'};
-const includeNames: Record<ProjectAssetBuildKind, string> = {paletteConfig: 'palette configuration', tileset: 'tileset', background: 'background', overlay: 'overlay', sprites: 'tileset', song: 'song', sound: 'sound'};
+const includeKinds: Record<ProjectAssetBuildKind, AssetKind> = {paletteConfig: 'paletteConfigs', tileset: 'tilesets', background: 'backgrounds', overlay: 'overlays', sprites: 'tilesets', song: 'songs', sound: 'sounds', data: 'data'};
+const includeNames: Record<ProjectAssetBuildKind, string> = {paletteConfig: 'palette configuration', tileset: 'tileset', background: 'background', overlay: 'overlay', sprites: 'tileset', song: 'song', sound: 'sound', data: 'data asset'};
 export function checkProject(value: PortableProject): ValidationResult<PortableProject> {
   const m = checkProjectManifest(value.manifest), a = checkAssetSet(value.assets);
   const diagnostics = [...m.diagnostics, ...a.diagnostics];

@@ -124,6 +124,7 @@ const PATH_FIELDS: Record<string, ManifestPathField> = {
   'assets.instruments': {key: 'assets.instruments', kind: 'file', suffix: '.instrument.json'},
   'assets.sounds': {key: 'assets.sounds', kind: 'file', suffix: '.sound.json'},
   'assets.songs': {key: 'assets.songs', kind: 'file', suffix: '.song.json'},
+  'assets.data': {key: 'assets.data', kind: 'file', suffix: '.data.json'},
 };
 
 /**

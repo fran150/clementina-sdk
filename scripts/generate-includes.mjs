@@ -106,9 +106,16 @@ export function miaSections(specs) {
       ...Object.entries(audio.voiceOffsets).map(([k, v]) => sym(`MIA_AUDIO_VOICE_${k}`, v, 'voice record field')),
       ...Object.entries(audio.controlBits).map(([k, v]) => sym(`MIA_AUDIO_CONTROL_${k}`, mask(v), `VOICE_CONTROL bit ${v}`, 'must', 'bin')),
       ...audio.waveforms.map(w => sym(`MIA_AUDIO_WAVE_${w.name.toUpperCase()}`, w.id)),
+      sym('MIA_AUDIO_WAVEFORM_RESERVED', audio.waveformReservedBits, 'VOICE_WAVEFORM bits that must be 0', 'must', 'bin'),
+      sym('MIA_AUDIO_FILTER_OFFSET', audioState + audio.headerBytes + audio.voices * audio.voiceRecordBytes),
+      sym('MIA_AUDIO_FILTER_SIZE', audio.filterBytes, undefined, 'must', 'dec'),
+      ...Object.entries(audio.filterOffsets).map(([k, v]) => sym(`MIA_AUDIO_FILTER_${k}`, v, 'filter field')),
+      ...Object.entries(audio.filterModeBits).map(([k, v]) => sym(`MIA_AUDIO_FILTER_MODE_${k}`, mask(v), `FILTER_MODE bit ${v}`, 'must', 'bin')),
+      sym('MIA_AUDIO_FILTER_CUTOFF_MAX', audio.filter.cutoffMaxHz, 'Hz', 'must', 'dec'),
       sym('MIA_AUDIO_SEQ_STATUS_RUNNING', mask(audio.sequencer.status.runningBit), 'VOICE_SEQ_STATUS bit', 'must', 'bin'),
       sym('MIA_AUDIO_SEQ_STATUS_TAKEN', mask(audio.sequencer.status.takenBit), 'VOICE_SEQ_STATUS bit', 'must', 'bin'),
       ...audio.sequencer.opcodes.map(o => sym(`MIA_SEQ_OP_${o.name}`, o.id, 'sequencer opcode')),
+      sym('MIA_SEQ_MOD_FILTER', mask(audio.sequencer.modFilterBit), 'SET_MOD flags bit: route the voice through the filter', 'must', 'bin'),
     ]},
     {title: 'SD and filesystem RAM, storage.json', symbols: [
       ...[['CONTROL', 'MIA_SD_CONTROL'], ['SECTOR_BUFFER', 'MIA_SD_SECTOR'], ['PATH', 'MIA_FS_PATH'], ['DIR_ENTRY', 'MIA_FS_DIR_ENTRY'], ['TRANSFER', 'MIA_FS_TRANSFER'], ['PATH2', 'MIA_FS_PATH2']].flatMap(([name, prefix]) => [

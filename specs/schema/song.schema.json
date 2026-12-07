@@ -117,6 +117,35 @@
           }
         }
       }
+    },
+    "filter": {
+      "description": "The filter the song's filtered instruments go through, set when the song starts",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cutoff",
+        "resonance",
+        "mode"
+      ],
+      "properties": {
+        "cutoff": {
+          "description": "Hz",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "resonance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "mode": {
+          "description": "1 low-pass, 2 band-pass, 4 high-pass, added together",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        }
+      }
     }
   }
 }

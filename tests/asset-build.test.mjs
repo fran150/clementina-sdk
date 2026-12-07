@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cellAttr,spriteAttr,noteFrequency,compileSong,encodeBackgroundFile,encodeOverlayFile,encodeSpriteFile,encodeSongFile,encodeSoundFile} from '../packages/assets/dist/index.js';
 
-const lead={id:'instrument:lead',wave:1,pulse:128,attack:0,decay:6,sustain:10,release:5,volume:200};
+const lead={id:'instrument:lead',wave:0x40,pulse:128,attack:0,decay:6,sustain:10,release:5,volume:200};
 const cell=(tile,paletteBank=0)=>({tile,paletteBank,flipX:false,flipY:false,priority:false,chrAlt:false});
 
 test('notes use equal temperament with A4 at 440 Hz, in sixteenths of a hertz',()=>{
@@ -14,7 +14,7 @@ test('notes use equal temperament with A4 at 440 Hz, in sixteenths of a hertz',(
 test('a song compiles to one sequencer track per voice that has notes',()=>{
   // 120 BPM at four steps a beat is 3,000 samples a step.
   const song={bpm:120,stepsPerBeat:4,length:16,loopStart:4,voices:[{pan:0,notes:[{step:0,length:4,pitch:48,instrumentId:lead.id},{step:4,length:4,pitch:52,instrumentId:lead.id}]},{pan:0,notes:[]},{pan:0,notes:[]},{pan:0,notes:[]}]};
-  const instrument=[3,1, 4,0x06,0xa5, 7,128, 6,200];
+  const instrument=[3,0x40, 4,0x06,0xa5, 7,128, 6,200];
   // Each note is a 12,000-sample NOTE; the gap is a 24,000-sample REST.
   const want=[5,0, ...instrument, 1,0x5a,0x10,0xe0,0x2e,0,
     // The loop starts here, so nothing about the voice is assumed: the instrument is set again.
@@ -43,10 +43,10 @@ test('song files place each voice track back to back',()=>{
 });
 
 test('sound files hold each frame as a count and register-value pairs',()=>{
-  const sound={attack:0,decay:4,sustain:0,release:2,pan:0,frames:[{freq:4000,volume:220,pulse:128,wave:1,gate:true},{freq:5000,volume:200,pulse:128,wave:1,gate:true}]};
+  const sound={attack:0,decay:4,sustain:0,release:2,pan:0,frames:[{freq:4000,volume:220,pulse:128,wave:0x40,gate:true},{freq:5000,volume:200,pulse:128,wave:0x40,gate:true}]};
   const file=encodeSoundFile(sound);
   assert.deepEqual(Array.from(file.bytes),[
-    9, 0,0xa0, 1,0x0f, 2,128, 3,0x04, 4,0x02, 5,1, 6,0, 8,220, 7,3,
+    9, 0,0xa0, 1,0x0f, 2,128, 3,0x04, 4,0x02, 5,0x40, 6,0, 8,220, 7,3,
     3, 0,0x88, 1,0x13, 8,200,
     // The entry after the last frame releases the gate.
     1, 7,0]);
@@ -81,4 +81,36 @@ test('overlay files are the 1,000 tiles then the 1,000 attributes',()=>{
   assert.equal(bytes.length,2000);
   assert.equal(bytes[999],999&255);
   assert.equal(bytes[1000+999],cellAttr(cells[999]));
+});
+
+test('an instrument plays its start frames, 1/60 s each, before its own waveform',()=>{
+  const kick={...lead,id:'instrument:kick',wave:0x10,frames:[{wave:0x80,pitch:84,fixed:true},{wave:0x10,pitch:12}]};
+  // 120 BPM at four steps a beat: a 4-step note is 12,000 samples; a frame is 400.
+  const song={bpm:120,stepsPerBeat:4,length:4,voices:[{pan:0,notes:[{step:0,length:4,pitch:36,instrumentId:kick.id}]},{pan:0,notes:[]},{pan:0,notes:[]},{pan:0,notes:[]}]};
+  const f=n=>[noteFrequency(n)&255,noteFrequency(n)>>8];
+  const dur=n=>[n&255,(n>>8)&255,n>>16];
+  assert.deepEqual(Array.from(compileSong(song,[kick]).voices[0].bytes),[
+    5,0, 4,0x06,0xa5, 7,128, 6,200,
+    3,0x80, 1,...f(84),...dur(400),   // the noise click at its own note
+    3,0x10, 9,...f(48),...dur(400),   // an octave above the note, still the same attack
+    9,...f(36),...dur(11200),         // the instrument's own waveform for the rest
+    0]);
+  // A note shorter than its frames plays only what fits.
+  song.voices[0].notes[0].length=1;song.length=1;
+  const short=Array.from(compileSong(song,[kick]).voices[0].bytes);
+  assert.deepEqual(short.slice(-23),[3,0x80, 1,...f(84),...dur(400), 3,0x10, 9,...f(48),...dur(400), 9,...f(36),...dur(2200), 0]);
+});
+
+test('a voice using sync, ring or the filter gets SET_MOD, and the song its filter',()=>{
+  const bell={...lead,id:'instrument:bell',wave:0x10,ring:true,filter:true};
+  const song={bpm:120,stepsPerBeat:4,length:4,filter:{cutoff:1200,resonance:160,mode:1},
+    voices:[{pan:0,notes:[]},{pan:0,notes:[{step:0,length:4,pitch:57,instrumentId:bell.id}]},{pan:0,notes:[{step:0,length:4,pitch:45,instrumentId:lead.id}]},{pan:0,notes:[]}]};
+  const {voices}=compileSong(song,[bell,lead]);
+  // The first voice with notes sets the filter; SET_MOD comes with the instrument, from voice 0.
+  assert.deepEqual(Array.from(voices[1].bytes.slice(0,21)),[5,0, 11,0xb0,0x04,160,1, 3,0x10, 4,0x06,0xa5, 7,128, 6,200, 10,8|16,0, 1,0x80]);
+  // A voice whose instruments use none of them sends no SET_MOD and no filter.
+  assert.deepEqual(Array.from(voices[2].bytes.slice(0,11)),[5,0, 3,0x40, 4,0x06,0xa5, 7,128, 6,200]);
+  // Without a filter of its own, the song uses the default: low-pass at 2 kHz.
+  delete song.filter;
+  assert.deepEqual(Array.from(compileSong(song,[bell,lead]).voices[1].bytes.slice(2,7)),[11,2000&255,2000>>8,0,1]);
 });

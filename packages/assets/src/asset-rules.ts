@@ -1,4 +1,5 @@
 import {diagnostic, type ClementinaDiagnostic} from '@clementina/core';
+import {MAX_DATA_BYTES, decodeDataBytes} from './asset-files.js';
 import type {PortableAsset} from './validate.js';
 
 const TILESET_COLUMNS = 16, TILESET_ROWS = 16;
@@ -49,6 +50,16 @@ export function assetRuleDiagnostics(asset: PortableAsset): ClementinaDiagnostic
       break;
     case 'clementina-overlay':
       diagnostics.push(...placeholderDiagnostics(asset.placeholders));
+      break;
+    case 'clementina-data': {
+      const size = decodeDataBytes(asset.bytes).length;
+      if (size < 1 || size > MAX_DATA_BYTES) diagnostics.push(diagnostic('asset.data.size', '/bytes', `Data holds 1 to ${MAX_DATA_BYTES} bytes`));
+      break;
+    }
+    case 'clementina-instrument':
+      (asset.frames ?? []).forEach((frame, index) => {
+        if (frame.fixed && frame.pitch < 0) diagnostics.push(diagnostic('asset.instrument.frame', `/frames/${index}/pitch`, 'A fixed start frame plays a note, 0 to 95'));
+      });
       break;
     case 'clementina-song':
       if (asset.loopStart !== undefined && asset.loopStart >= asset.length) diagnostics.push(diagnostic('asset.song.loop', '/loopStart', 'The loop starts outside the song'));

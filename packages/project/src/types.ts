@@ -27,7 +27,7 @@ export interface ProjectVideoBuild {
  * `address` in the $8000-$BFFF window, running on into the next banks).
  */
 export interface ProjectAssetSlot<A = number> {name:string;size:A;mia?:A;bank?:number;address?:A}
-export type ProjectAssetBuildKind="paletteConfig"|"tileset"|"background"|"overlay"|"sprites"|"song"|"sound";
+export type ProjectAssetBuildKind="paletteConfig"|"tileset"|"background"|"overlay"|"sprites"|"song"|"sound"|"data";
 /** An asset the build writes to the card. A sprite file names its tileset's id. */
 export interface ProjectAssetInclude {kind:ProjectAssetBuildKind;id:string;slot:string;file?:string}
 export interface ProjectAssetsBuild<A = number> {folder?:string;slots:ProjectAssetSlot<A>[];include:ProjectAssetInclude[]}
@@ -41,7 +41,7 @@ export interface ClementinaProjectManifest<A = number> {
  target:{machine:"clementina-6502";phi2Hz?:number};
  /** The BASIC program that runs last. Without one, the generated loader BRUNs build.assembly. */
  program?:{entry:string};
- assets:{palettes:string[];paletteConfigs:string[];tilesets:string[];backgrounds:string[];overlays:string[];stamps?:string[];shapes:string[];animations:string[];instruments?:string[];sounds?:string[];songs?:string[]};
+ assets:{palettes:string[];paletteConfigs:string[];tilesets:string[];backgrounds:string[];overlays:string[];stamps?:string[];shapes:string[];animations:string[];instruments?:string[];sounds?:string[];songs?:string[];data?:string[]};
  build?:ProjectBuild<A>;
 }
 /** A kind's asset paths; the audio kinds may be left out of a manifest. */

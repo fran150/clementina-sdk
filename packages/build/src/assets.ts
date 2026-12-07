@@ -77,8 +77,8 @@ export interface AssetBuildPlan {
   stamps: StampTable[];
 }
 
-const PREFIX: Record<ProjectAssetBuildKind, string> = {paletteConfig: 'PAL', tileset: 'CHR', background: 'BG', overlay: 'OVL', sprites: 'SPR', song: 'SONG', sound: 'SFX'};
-const EXTENSION: Record<ProjectAssetBuildKind, string> = {paletteConfig: 'PAL', tileset: 'CHR', background: 'BG', overlay: 'OVL', sprites: 'SPR', song: 'SNG', sound: 'SFX'};
+const PREFIX: Record<ProjectAssetBuildKind, string> = {paletteConfig: 'PAL', tileset: 'CHR', background: 'BG', overlay: 'OVL', sprites: 'SPR', song: 'SONG', sound: 'SFX', data: 'DATA'};
+const EXTENSION: Record<ProjectAssetBuildKind, string> = {paletteConfig: 'PAL', tileset: 'CHR', background: 'BG', overlay: 'OVL', sprites: 'SPR', song: 'SNG', sound: 'SFX', data: 'BIN'};
 /** The kind each built-in slot is for. */
 const BUILTIN_KIND: Record<string, ProjectAssetBuildKind> = {palettes: 'paletteConfig', overlay: 'overlay', ...Object.fromEntries(Array.from({length: 8}, (_, i) => [`chr${i}`, 'tileset']))};
 

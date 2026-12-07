@@ -231,7 +231,8 @@ test('debug stops at a source line and reports memory given in hex',async()=>{
   }};},
   createHttpEmulatorClient:()=>({video:async()=>Array(68944).fill(0)}),
  };
- const env=process.env.CLEMENTINA_EMULATOR;delete process.env.CLEMENTINA_EMULATOR;
+ // No emulator chosen and none installed (an empty home): the default name.
+ const env=process.env.CLEMENTINA_EMULATOR,home=process.env.CLEMENTINA_HOME;delete process.env.CLEMENTINA_EMULATOR;process.env.CLEMENTINA_HOME=dir;
  try{
   const r=await executeCommand(['debug',root,'--line','20','--memory','$0200:2'],dir,dependencies);
   assert.equal(r.ok,true,JSON.stringify(r.diagnostics));
@@ -242,5 +243,5 @@ test('debug stops at a source line and reports memory given in hex',async()=>{
   const missing=await executeCommand(['debug',root,'--line','99'],dir,dependencies);
   assert.deepEqual([missing.exitCode,missing.diagnostics[0].code,missing.diagnostics[0].message],[1,'debug.breakpoint','no code on line 99']);
   assert.equal(closed,2);
- }finally{if(env!==undefined)process.env.CLEMENTINA_EMULATOR=env;}
+ }finally{if(env!==undefined)process.env.CLEMENTINA_EMULATOR=env;if(home!==undefined)process.env.CLEMENTINA_HOME=home;else delete process.env.CLEMENTINA_HOME;}
 });

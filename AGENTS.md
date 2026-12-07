@@ -29,6 +29,10 @@ For graphics:
   packs into, and what is on screen together must come from the banks loaded
   together. Keep the project's bank layout; propose and ask before adding a
   bank or moving a drawing to another;
+- frames a game copies into a bank as it needs them (more frames than a bank
+  holds, kept in MIA RAM) go in a drawing with its frames in blocks of tiles
+  (Studio's Tiles panel, `tileBlock`): each frame's cells are one run of
+  tiles, so one copy moves a frame; don't lay such tiles out from a script;
 - after editing drawing files without Studio open, run
   `npm run pack-drawings -- <project folder>` in Clementina Studio: every tile
   keeps its number, so shapes, maps and stamps that use it stay right;

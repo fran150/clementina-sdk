@@ -45,7 +45,7 @@ export async function loadProject(root: string, options: LoadProjectOptions = {}
     if (!r.ok) return result(undefined, r.diagnostics.map(d => ({...d, source: 'clementina.yaml'})));
     manifest = r.value;
   } catch (e) { return result(undefined, ioDiagnostics(e, 'clementina.yaml')); }
-  const assets: PortableAssetSet = {palettes: [], paletteConfigs: [], tilesets: [], backgrounds: [], overlays: [], stamps: [], shapes: [], animations: [], instruments: [], sounds: [], songs: []};
+  const assets: PortableAssetSet = {palettes: [], paletteConfigs: [], tilesets: [], backgrounds: [], overlays: [], stamps: [], shapes: [], animations: [], instruments: [], sounds: [], songs: [], data: []};
   for (const kind of assetKinds) for (const path of assetPaths(manifest, kind)) {
     try {
       const value = JSON.parse(await readFile(await resolveProjectPath(root, path), 'utf8'));
@@ -72,7 +72,7 @@ export async function loadProject(root: string, options: LoadProjectOptions = {}
   const project = {manifest, assets};
   const checked = checkProject(project);
   return result(project, checked.diagnostics.map(d => {
-    const match = d.path?.match(/^\/(palettes|paletteConfigs|tilesets|backgrounds|overlays|stamps|shapes|animations|instruments|sounds|songs)\/(\d+)(.*)$/);
+    const match = d.path?.match(/^\/(palettes|paletteConfigs|tilesets|backgrounds|overlays|stamps|shapes|animations|instruments|sounds|songs|data)\/(\d+)(.*)$/);
     if (!match) return {...d, source: 'clementina.yaml'};
     const kind = match[1] as keyof PortableAssetSet;
     return {...d, source: assetPaths(manifest, kind)[Number(match[2])], path: match[3]};

@@ -61,6 +61,8 @@ assets:
     - assets/sounds/jump.sound.json
   songs:
     - assets/songs/theme.song.json
+  data:
+    - assets/data/level1.data.json
 ```
 
 `target.phi2Hz` is optional: the CPU clock in Hz the program runs at, from 1
@@ -68,8 +70,8 @@ to 8,000,000. The board starts at 1,200,000 (1.2 MHz); any other value makes
 the generated loader set the speed before it loads anything (a `speed` step,
 see `docs/program-loading.md`), and a real-time debug session starts the
 emulator at it. The three audio
-lists are optional, and a missing list means no assets of that kind; every other
-list is required, even when it is empty.
+lists, `stamps` and `data` are optional, and a missing list means no assets of
+that kind; every other list is required, even when it is empty.
 
 ## Program parts
 
@@ -267,8 +269,9 @@ build:
       - {kind: background, id: background:level1, slot: maps}
 ```
 
-Kinds are `paletteConfig`, `tileset`, `background`, `overlay`, `sprites`, `song`
-and `sound`. A sprite file uses its **tileset ID**. `file` overrides the generated
+Kinds are `paletteConfig`, `tileset`, `background`, `overlay`, `sprites`, `song`,
+`sound` and `data`; a data asset's file is its bytes as they are, `.BIN`, and
+`Load` puts them in its slot (descriptor type `CL_DATA`). A sprite file uses its **tileset ID**. `file` overrides the generated
 8.3 name; names are unique ignoring case. `folder` defaults to `ASSETS`. Built-in slots are `palettes`, `chr0`–`chr7` and
 `overlay`; user MIA slots stay inside `$14000–$3FFFF`. CPU slots name a bank
 1–31 and address `$8000–$BFFF`, and may span consecutive banks through bank 31.
@@ -298,16 +301,32 @@ Every asset is self-identifying and versioned:
 | overlay | `clementina-overlay` | 1 |
 | shape | `clementina-shape` | 1 |
 | animation | `clementina-animation` | 1 |
-| instrument | `clementina-instrument` | 1 |
-| sound effect | `clementina-sound` | 1 |
+| instrument | `clementina-instrument` | 2 |
+| sound effect | `clementina-sound` | 2 |
 | song | `clementina-song` | 1 |
+| data | `clementina-data` | 1 |
 
 JSON Schemas live in `specs/schema/`.
 
+A data asset holds bytes a program loads as they are: levels, tables, text.
+Its `bytes` are base64, 1 to 507,904 of them (the largest slot).
+
 The audio assets are the ones Studio's Sounds and Music editors author. An
 instrument is what the sequencer's `SET_*` opcodes put on a voice: waveform,
-pulse width, envelope and volume. A song is four voices of notes on a step grid,
-at a tempo, with an optional loop start; its notes name instruments by id, and
+pulse width, envelope and volume, and optionally hard sync (`sync`) and ring
+modulation (`ring`) from the previous voice and the song's filter (`filter`).
+Its optional `frames`, up to 8, play at the start of each note for 1/60 s
+each before its own waveform: a waveform and a `pitch`, in semitones from the
+note (-95 to 95) or, with `fixed`, a note of its own (0-95); a drum is a
+frame of noise and then a tone. A waveform (`wave`, in an instrument or a
+sound frame) is a set of `WAVEFORM` bits: `$08` sine, `$10` triangle, `$20`
+saw, `$40` pulse and `$80` noise, alone or added together, or 0 for silence
+(0-248, bits 0-2 clear). Version 1 instruments and sounds, from before these bits, are
+rejected. A song is four voices of notes on a step grid,
+at a tempo, with an optional loop start and an optional `filter` (`cutoff` in
+Hz up to 20000, `resonance` 0-255 and `mode` 1 low-pass, 2 band-pass and 4
+high-pass, added together), which the song sets when it starts if any of its
+instruments go through the filter (low-pass at 2000 Hz when absent); its notes name instruments by id, and
 the notes on one voice must not overlap. Each note starts with its own attack,
 except a `legato` one, which carries on the note sounding before it with a new
 pitch and no new attack. A sound effect is one voice's register

@@ -22,7 +22,7 @@
       "const": "clementina-instrument"
     },
     "version": {
-      "const": 1
+      "const": 2
     },
     "id": {
       "type": "string",
@@ -33,9 +33,11 @@
       "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
     },
     "wave": {
+      "description": "Waveform bits: $08 sine, $10 triangle, $20 saw, $40 pulse, $80 noise, added together to combine; 0 is silent, bits 0-2 clear",
       "type": "integer",
       "minimum": 0,
-      "maximum": 4
+      "maximum": 248,
+      "multipleOf": 8
     },
     "pulse": {
       "type": "integer",
@@ -66,6 +68,49 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 255
+    },
+    "sync": {
+      "description": "Hard sync from the previous voice (voice 3 for voice 0)",
+      "type": "boolean"
+    },
+    "ring": {
+      "description": "Ring modulation from the previous voice: the triangle is inverted while that voice is in the second half of its cycle",
+      "type": "boolean"
+    },
+    "filter": {
+      "description": "The voice goes through the song's filter",
+      "type": "boolean"
+    },
+    "frames": {
+      "description": "Played at the start of each note, 1/60 s each, before the instrument's own waveform: a waveform and a pitch, relative to the note or, with fixed, a note of its own",
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "wave",
+          "pitch"
+        ],
+        "properties": {
+          "wave": {
+            "description": "Waveform bits: $08 sine, $10 triangle, $20 saw, $40 pulse, $80 noise, added together to combine; 0 is silent, bits 0-2 clear",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 248,
+            "multipleOf": 8
+          },
+          "pitch": {
+            "description": "Semitones from the note (-95 to 95), or with fixed the note itself (0-95, 0 = C0)",
+            "type": "integer",
+            "minimum": -95,
+            "maximum": 95
+          },
+          "fixed": {
+            "type": "boolean"
+          }
+        }
+      }
     }
   }
 }

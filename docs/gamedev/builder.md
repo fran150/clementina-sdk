@@ -33,7 +33,7 @@ needs neither the kernel nor BASIC.
 | `$10080–$1084F` | 2,000 B | overlay nametable, then attributes | built-in slot `overlay` |
 | `$10850–$10D4F` | 1,280 B | OAM: 256 records × 5 B | written by routines |
 | `$11000–$1107F` | 128 B | input state and clock snapshot | reserved |
-| `$12000–$1204F` | 80 B | audio registers | reserved |
+| `$12000–$1205F` | 96 B | audio registers | reserved |
 | `$13000–$13BFF` | 3 KiB | SD/FS control block and buffers | reserved; the library loads through it |
 | `$14000–$3FFFF` | 176 KiB | free | user slots |
 

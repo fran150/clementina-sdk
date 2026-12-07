@@ -131,3 +131,22 @@ test('real toolchain links the Clementina library into an assembly project witho
  const calling=await buildProject(root);assert.equal(calling.ok,true,JSON.stringify(calling.diagnostics));
  assert.ok(calling.value.assembly.debug.segments.find(s=>s.name==='CODE').size>plain.value.assembly.debug.segments.find(s=>s.name==='CODE').size+9);
 });
+
+test('a data asset reaches the card as its bytes and loads like any asset (CL_DATA)',()=>{
+ const p=project();
+ const bytes=Uint8Array.from({length:300},(_,i)=>(i*7)&255);
+ p.assets.data=[{format:'clementina-data',version:1,id:'data:level1',name:'Level1',bytes:Buffer.from(bytes).toString('base64')}];
+ p.manifest.assets.data=['assets/data/level1.data.json'];
+ p.manifest.build.assets.include.push({kind:'data',id:'data:level1',slot:'bank'});
+ assert.equal(checkProject(p).ok,true,JSON.stringify(checkProject(p).diagnostics));
+ const r=planAssetBuild(p);assert.equal(r.ok,true,JSON.stringify(r.diagnostics));
+ const asset=r.value.assets.find(a=>a.label==='DATA_LEVEL1');
+ assert.deepEqual([...asset.bytes],[...bytes]);
+ assert.match(asset.file,/^LEVEL1\.BIN$/);
+ assert.match(r.value.assetsS,/DATA_LEVEL1:\n        \.byte CL_DATA\n        \.faraddr CL_NOT_LOADED, \$818000, 300/);
+ // An unknown id, and bytes that are not base64, are rejected.
+ const q=project();q.assets.data=[{...p.assets.data[0],bytes:'not base64!'}];q.manifest.assets.data=p.manifest.assets.data;
+ assert.equal(checkProject(q).ok,false);
+ p.manifest.build.assets.include.at(-1).id='data:missing';
+ assert.ok(codes(checkProject(p)).includes('project.build.include.id'));
+});

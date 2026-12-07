@@ -7,6 +7,8 @@ export type StudioSoundRecord = Omit<SoundAsset, 'format' | 'version'>;
 export type StudioSongRecord = Omit<SongAsset, 'format' | 'version' | 'stepsPerBeat'> & {stepsPerBeat: number};
 
 const MAX_AUDIO_ASSETS = 255;
+const MAX_INSTRUMENT_FRAMES = 8;
+const FILTER_CUTOFF_MAX = 20000;
 const MAX_SOUND_FRAMES = 600;
 const MAX_SONG_STEPS = 4096;
 const NOTE_COUNT = 96;
@@ -20,6 +22,15 @@ const IDENTIFIER = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
 /** Test an integer field against its inclusive bounds. */
 function audioRange(value: unknown, min: number, max: number): boolean {
   return isIntegerInRange(value, min, max);
+}
+
+/**
+ * A WAVEFORM value instruments and sound frames may use: waveform bits $08
+ * sine, $10 triangle, $20 saw, $40 pulse and $80 noise, several of them
+ * together combining as the SID's do; 0 is silent. Bits 0-2 are reserved.
+ */
+export function isAudioWaveform(value: unknown): boolean {
+  return audioRange(value, 0, 0xF8) && ((value as number) & 0x07) === 0;
 }
 
 /** Reject missing or duplicate Studio identities and assembly names. */
@@ -43,6 +54,26 @@ function envelope(value: {attack: number; decay: number; sustain: number; releas
     && audioRange(value.sustain, 0, 15) && audioRange(value.release, 0, 15);
 }
 
+/** An optional flag is absent or a boolean. */
+function flag(value: unknown): boolean {
+  return value === undefined || typeof value === 'boolean';
+}
+
+/** Start frames: at most eight, each a waveform and a relative pitch or, fixed, a note. */
+function startFrames(frames: unknown): boolean {
+  if (frames === undefined) return true;
+  return Array.isArray(frames) && frames.length <= MAX_INSTRUMENT_FRAMES && frames.every(frame =>
+    frame && isAudioWaveform(frame.wave) && flag(frame.fixed)
+    && (frame.fixed ? audioRange(frame.pitch, 0, NOTE_COUNT - 1) : audioRange(frame.pitch, -(NOTE_COUNT - 1), NOTE_COUNT - 1)));
+}
+
+/** A song's optional filter: cutoff in Hz, resonance, and at least one MODE bit. */
+function songFilter(filter: unknown): boolean {
+  if (filter === undefined) return true;
+  const f = filter as {cutoff?: unknown; resonance?: unknown; mode?: unknown};
+  return !!f && audioRange(f.cutoff, 0, FILTER_CUTOFF_MAX) && audioRange(f.resonance, 0, 255) && audioRange(f.mode, 1, 7);
+}
+
 /** Validate Studio instrument records before conversion to portable assets. */
 export function validateStudioInstruments(instruments: StudioInstrumentRecord[]): void {
   if (!Array.isArray(instruments) || instruments.length > MAX_AUDIO_ASSETS) {
@@ -50,8 +81,9 @@ export function validateStudioInstruments(instruments: StudioInstrumentRecord[])
   }
   named(instruments, 'Instrument');
   for (const instrument of instruments) {
-    if (!audioRange(instrument.wave, 0, 4) || !audioRange(instrument.pulse, 0, 255)
-      || !envelope(instrument) || !audioRange(instrument.volume, 0, 255)) {
+    if (!isAudioWaveform(instrument.wave) || !audioRange(instrument.pulse, 0, 255)
+      || !envelope(instrument) || !audioRange(instrument.volume, 0, 255)
+      || !flag(instrument.sync) || !flag(instrument.ring) || !flag(instrument.filter) || !startFrames(instrument.frames)) {
       throw Error(`Invalid instrument "${instrument.name}"`);
     }
   }
@@ -70,6 +102,7 @@ export function validateStudioSongs(songs: StudioSongRecord[], instruments: Stud
       throw Error(`Invalid tempo in "${song.name}"`);
     }
     if (!audioRange(song.length, 1, MAX_SONG_STEPS)) throw Error(`A song is 1 to ${MAX_SONG_STEPS} steps long`);
+    if (!songFilter(song.filter)) throw Error(`Invalid filter in "${song.name}"`);
     if (song.loopStart !== undefined && !audioRange(song.loopStart, 0, song.length - 1)) {
       throw Error(`The loop in "${song.name}" starts outside the song`);
     }
@@ -119,7 +152,7 @@ export function validateStudioSounds(sounds: StudioSoundRecord[]): void {
     }
     for (const frame of sound.frames) {
       if (!frame || !audioRange(frame.freq, 0, MAX_FREQ) || !audioRange(frame.volume, 0, 255)
-        || !audioRange(frame.pulse, 0, 255) || !audioRange(frame.wave, 0, 4)
+        || !audioRange(frame.pulse, 0, 255) || !isAudioWaveform(frame.wave)
         || typeof frame.gate !== 'boolean') {
         throw Error(`Invalid frame in "${sound.name}"`);
       }

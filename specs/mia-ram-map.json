@@ -51,19 +51,19 @@
       "name": "AUDIO",
       "owner": "audio",
       "start": 73728,
-      "endExclusive": 73808,
-      "size": 80,
-      "range": "$12000-$1204F",
+      "endExclusive": 73824,
+      "size": 96,
+      "range": "$12000-$1205F",
       "spec": "audio.json",
-      "description": "Audio header and four voices."
+      "description": "Audio header, four voices and the filter."
     },
     {
       "name": "FIRMWARE_RESERVED",
       "owner": "firmware",
-      "start": 73808,
+      "start": 73824,
       "endExclusive": 77824,
-      "size": 4016,
-      "range": "$12050-$12FFF",
+      "size": 4000,
+      "range": "$12060-$12FFF",
       "description": "Reserved for future firmware state."
     },
     {

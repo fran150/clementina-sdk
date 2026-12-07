@@ -44,3 +44,8 @@ any MIA RAM address (`MIALOAD "MAP.BIN",$14000`).
 ## Audio
 BASIC drives four PSG voices and a MIA-side background sequencer.
 The MIA repository documents the sequencer binary event format used by BASIC `TRACK`/`BAND`.
+`WAVE` and `TRACK`'s `W` take the `WAVEFORM` bits: `$08` sine, `$10` triangle, `$20` saw, `$40`
+pulse and `$80` noise, added together to combine (`WAVE 0,64` is pulse). `FILTER
+cutoff,resonance,mode,voices` sets the filter at `$12050`. The `SYNC` and `RING` control bits and
+`MOD_SOURCE` have no statements: a program writes them with `MPOKE` (`docs/architecture/audio.md`). `NOTE` and `GATE` change only `CONTROL`'s gate
+and phase bits, so a voice keeps the `SYNC` and `RING` a program set.

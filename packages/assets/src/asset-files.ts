@@ -7,6 +7,23 @@ import {compileSong, soundWrites, type InstrumentData, type SongData, type Sound
 import type {AnimationAsset, BackgroundAsset, BackgroundCell, OverlayAsset, ShapeAsset} from './types.js';
 
 export const OVERLAY_FILE_BYTES = 2000;
+/** The most bytes a data asset holds: the largest slot a project can declare. */
+export const MAX_DATA_BYTES = 507904;
+
+/** A data asset's bytes, decoded from its base64 `bytes`. Its file is these bytes as they are. */
+export function decodeDataBytes(data: string): Uint8Array {
+  const text = atob(data);
+  const output = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) output[i] = text.charCodeAt(i);
+  return output;
+}
+
+/** Base64 for a data asset's `bytes`. */
+export function encodeDataBytes(bytes: Uint8Array): string {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+}
 export const SHAPE_SPRITE_RECORD_BYTES = 6;
 export const ANIMATION_FRAME_RECORD_BYTES = 7;
 

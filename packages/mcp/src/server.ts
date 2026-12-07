@@ -133,7 +133,7 @@ export function createClementinaMcpServer(): McpServer {
       reply({ok: true, address, bytes: await process.client.readMemory(address, count)})); }
     catch (error) { return failure(error); }
   });
-  server.registerTool('emulator_audio', {description: 'Read the current 80-byte MIA audio register snapshot.'}, async () => {
+  server.registerTool('emulator_audio', {description: 'Read the current 96-byte MIA audio register snapshot: header, four voices, filter.'}, async () => {
     try { return await machine(async ({process}) => reply({ok: true, bytes: await process.client.audio()})); }
     catch (error) { return failure(error); }
   });

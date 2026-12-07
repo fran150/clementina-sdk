@@ -32,7 +32,7 @@ test('set validation reports each cross-asset reference at its own path', () => 
 });
 
 test('long notes split at the sequencer 24-bit duration limit without losing samples', () => {
-  const instrument = {id: 'instrument:lead', wave: 1, pulse: 128, attack: 0, decay: 6, sustain: 10, release: 5, volume: 200};
+  const instrument = {id: 'instrument:lead', wave: 0x40, pulse: 128, attack: 0, decay: 6, sustain: 10, release: 5, volume: 200};
   const note = {step: 0, length: 500, pitch: 57, instrumentId: 'instrument:lead'};
   const song = {bpm: 20, stepsPerBeat: 1, length: 500, voices: [{pan: 0, notes: [note]}, {pan: 0, notes: []}, {pan: 0, notes: []}, {pan: 0, notes: []}]};
   const track = compileSong(song, [instrument]).voices[0].bytes;
@@ -51,7 +51,7 @@ test('long notes split at the sequencer 24-bit duration limit without losing sam
 });
 
 test('a loop inside a note continues it and restores its instrument at the loop target', () => {
-  const instrument = {id: 'instrument:lead', wave: 1, pulse: 128, attack: 0, decay: 6, sustain: 10, release: 5, volume: 200};
+  const instrument = {id: 'instrument:lead', wave: 0x40, pulse: 128, attack: 0, decay: 6, sustain: 10, release: 5, volume: 200};
   const song = {bpm: 120, stepsPerBeat: 4, length: 4, loopStart: 2, voices: [
     {pan: 0, notes: [{step: 0, length: 4, pitch: 48, instrumentId: instrument.id}]},
     {pan: 0, notes: []}, {pan: 0, notes: []}, {pan: 0, notes: []},
@@ -64,7 +64,7 @@ test('a loop inside a note continues it and restores its instrument at the loop 
 });
 
 test('each note starts with its own attack and a legato note carries on the one before it', () => {
-  const instrument = {id: 'instrument:lead', wave: 1, pulse: 128, attack: 0, decay: 6, sustain: 10, release: 5, volume: 200};
+  const instrument = {id: 'instrument:lead', wave: 0x40, pulse: 128, attack: 0, decay: 6, sustain: 10, release: 5, volume: 200};
   const note = (step, legato) => ({step, length: 1, pitch: 48 + step, instrumentId: instrument.id, legato});
   const song = {bpm: 120, stepsPerBeat: 4, length: 6, voices: [
     // A legato first note, a repeated note, a legato note, a rest, a legato note after the rest.

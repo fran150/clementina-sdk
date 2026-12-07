@@ -87,7 +87,9 @@ its existing compositor and returns a native 320×200 image. Its `clementina-ren
 command accepts the JSON byte array on stdin and emits PNG on stdout. There is no
 second SDK compositor or dependency from core/assets/project onto rendering.
 
-`audio` returns the 80-byte MIA audio register block at `$12000-$1204F`.
+`audio` returns the 96-byte MIA audio register block at `$12000-$1205F`:
+the header, the four voices and the filter (80 bytes, `$12000-$1204F`, from an
+emulator older than audio layout 3).
 The emulator supplies live note index and running/taken status in each voice's
 offsets 9-11, which it computes for indexed reads of those addresses rather
 than keeping in RAM. The read does not render samples or advance CPU cycles.

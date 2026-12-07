@@ -5,7 +5,7 @@
   "notes": [
     "Owners: programs, the MIA firmware's input, video, sd and audio subsystems, and the ROM kernel (kernel.inc names its ids KIDX_*).",
     "MIA sets the default of each firmware id at reset (default.start is the current and default address, the limit is start + length). Every other id resets to all zeros.",
-    "Programs may use the firmware ids; the kernel re-seeks them before each use, so their current address does not survive a kernel call. Never change $F0-$FF.",
+    "Programs may use the firmware ids; the kernel re-seeks them before each use, so their current address does not survive a kernel call. Never change $F1-$FF.",
     "name is the MIA header #define and docName the name MIA's docs print; for a run of ids (count > 1) both name the first id, and id + n is entry n."
   ],
   "flagBits": [
@@ -742,7 +742,7 @@
       "description": "Whole audio block.",
       "default": {
         "start": 73728,
-        "length": 80,
+        "length": 96,
         "step": 1,
         "flags": [
           "R_STP_ENA",
@@ -916,49 +916,67 @@
     {
       "id": 240,
       "hex": "$F0",
-      "owner": "kernel",
-      "name": "KIDX_SCROLL_NT_SRC",
-      "description": "Scroll DMA source: overlay nametable + 40. The kernel configures it before each use."
+      "owner": "audio",
+      "name": "MIA_AUDIO_INDEX_FILTER",
+      "docName": "IIDX_AUDIO_FILTER",
+      "description": "Audio filter block (CUTOFF_L/H, RESONANCE, MODE, ROUTE).",
+      "default": {
+        "start": 73808,
+        "length": 16,
+        "step": 1,
+        "flags": [
+          "R_STP_ENA",
+          "W_STP_ENA",
+          "WRAP_ENA"
+        ]
+      }
     },
     {
       "id": 241,
       "hex": "$F1",
       "owner": "kernel",
-      "name": "KIDX_SCROLL_NT_DST",
-      "description": "Scroll DMA destination: overlay nametable base. The kernel configures it before each use."
+      "name": "KIDX_SCROLL_NT_SRC",
+      "description": "Scroll DMA source: overlay nametable + 40. The kernel configures it before each use."
     },
     {
       "id": 242,
       "hex": "$F2",
       "owner": "kernel",
-      "name": "KIDX_SCROLL_ATTR_SRC",
-      "description": "Scroll DMA source: overlay attributes + 40. The kernel configures it before each use."
+      "name": "KIDX_SCROLL_NT_DST",
+      "description": "Scroll DMA destination: overlay nametable base. The kernel configures it before each use."
     },
     {
       "id": 243,
       "hex": "$F3",
       "owner": "kernel",
-      "name": "KIDX_SCROLL_ATTR_DST",
-      "description": "Scroll DMA destination: overlay attributes base. The kernel configures it before each use."
+      "name": "KIDX_SCROLL_ATTR_SRC",
+      "description": "Scroll DMA source: overlay attributes + 40. The kernel configures it before each use."
     },
     {
       "id": 244,
       "hex": "$F4",
       "owner": "kernel",
-      "name": "KIDX_MEMORY_SRC",
-      "description": "Source for the kernel's MIA memory copy, fill and rectangle services. The kernel configures it before each use."
+      "name": "KIDX_SCROLL_ATTR_DST",
+      "description": "Scroll DMA destination: overlay attributes base. The kernel configures it before each use."
     },
     {
       "id": 245,
       "hex": "$F5",
       "owner": "kernel",
-      "name": "KIDX_MEMORY_DST",
-      "description": "Destination for the same services. The kernel configures it before each use."
+      "name": "KIDX_MEMORY_SRC",
+      "description": "Source for the kernel's MIA memory copy, fill and rectangle services. The kernel configures it before each use."
     },
     {
       "id": 246,
       "hex": "$F6",
-      "count": 10,
+      "owner": "kernel",
+      "name": "KIDX_MEMORY_DST",
+      "description": "Destination for the same services. The kernel configures it before each use."
+    },
+    {
+      "id": 247,
+      "hex": "$F7",
+      "count": 9,
       "owner": "kernel",
       "reserved": true,
       "description": "Reserved for the kernel."

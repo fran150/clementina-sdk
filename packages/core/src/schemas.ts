@@ -795,7 +795,7 @@ export const schemas = {
         "const": "clementina-instrument"
       },
       "version": {
-        "const": 1
+        "const": 2
       },
       "id": {
         "type": "string",
@@ -806,9 +806,11 @@ export const schemas = {
         "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
       },
       "wave": {
+        "description": "Waveform bits: $08 sine, $10 triangle, $20 saw, $40 pulse, $80 noise, added together to combine; 0 is silent, bits 0-2 clear",
         "type": "integer",
         "minimum": 0,
-        "maximum": 4
+        "maximum": 248,
+        "multipleOf": 8
       },
       "pulse": {
         "type": "integer",
@@ -839,6 +841,49 @@ export const schemas = {
         "type": "integer",
         "minimum": 0,
         "maximum": 255
+      },
+      "sync": {
+        "description": "Hard sync from the previous voice (voice 3 for voice 0)",
+        "type": "boolean"
+      },
+      "ring": {
+        "description": "Ring modulation from the previous voice: the triangle is inverted while that voice is in the second half of its cycle",
+        "type": "boolean"
+      },
+      "filter": {
+        "description": "The voice goes through the song's filter",
+        "type": "boolean"
+      },
+      "frames": {
+        "description": "Played at the start of each note, 1/60 s each, before the instrument's own waveform: a waveform and a pitch, relative to the note or, with fixed, a note of its own",
+        "type": "array",
+        "maxItems": 8,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "wave",
+            "pitch"
+          ],
+          "properties": {
+            "wave": {
+              "description": "Waveform bits: $08 sine, $10 triangle, $20 saw, $40 pulse, $80 noise, added together to combine; 0 is silent, bits 0-2 clear",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 248,
+              "multipleOf": 8
+            },
+            "pitch": {
+              "description": "Semitones from the note (-95 to 95), or with fixed the note itself (0-95, 0 = C0)",
+              "type": "integer",
+              "minimum": -95,
+              "maximum": 95
+            },
+            "fixed": {
+              "type": "boolean"
+            }
+          }
+        }
       }
     }
   },
@@ -865,7 +910,7 @@ export const schemas = {
         "const": "clementina-sound"
       },
       "version": {
-        "const": 1
+        "const": 2
       },
       "id": {
         "type": "string",
@@ -931,9 +976,11 @@ export const schemas = {
               "maximum": 255
             },
             "wave": {
+              "description": "Waveform bits: $08 sine, $10 triangle, $20 saw, $40 pulse, $80 noise, added together to combine; 0 is silent, bits 0-2 clear",
               "type": "integer",
               "minimum": 0,
-              "maximum": 4
+              "maximum": 248,
+              "multipleOf": 8
             },
             "gate": {
               "type": "boolean"
@@ -1060,6 +1107,35 @@ export const schemas = {
                 }
               }
             }
+          }
+        }
+      },
+      "filter": {
+        "description": "The filter the song's filtered instruments go through, set when the song starts",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cutoff",
+          "resonance",
+          "mode"
+        ],
+        "properties": {
+          "cutoff": {
+            "description": "Hz",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20000
+          },
+          "resonance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "mode": {
+            "description": "1 low-pass, 2 band-pass, 4 high-pass, added together",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
           }
         }
       }
@@ -1199,6 +1275,44 @@ export const schemas = {
             }
           }
         }
+      }
+    }
+  },
+  "data": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://clementina.dev/schema/data.schema.json",
+    "title": "Clementina data",
+    "description": "Bytes a program loads as they are: levels, tables, text.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "format",
+      "version",
+      "id",
+      "name",
+      "bytes"
+    ],
+    "properties": {
+      "format": {
+        "const": "clementina-data"
+      },
+      "version": {
+        "const": 1
+      },
+      "id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+      },
+      "name": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+      },
+      "bytes": {
+        "description": "The bytes, base64-encoded: 1 to 507904 of them",
+        "type": "string",
+        "minLength": 4,
+        "maxLength": 677208,
+        "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$"
       }
     }
   },
@@ -1381,6 +1495,15 @@ export const schemas = {
               "minLength": 1
             },
             "description": "Stamp files (`*.stamp.json`): groups of background cells to paint maps with and to place at run time."
+          },
+          "data": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Optional. Data files (`*.data.json`): bytes a program loads as they are, such as levels and tables."
           }
         },
         "description": "Every asset file in the project, one list per kind. Listing an asset makes it part of the project (validated, opened by Studio); `build` decides what reaches the SD card."
@@ -1664,7 +1787,8 @@ export const schemas = {
                         "overlay",
                         "sprites",
                         "song",
-                        "sound"
+                        "sound",
+                        "data"
                       ],
                       "description": "What the asset is written as."
                     },

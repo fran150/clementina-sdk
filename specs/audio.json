@@ -1,25 +1,51 @@
 {
   "format": "clementina-audio",
   "version": 1,
-  "layoutVersion": 2,
+  "layoutVersion": 3,
   "voices": 4,
   "sampleRateHz": 48000,
   "tickRateHz": 24000,
   "output": "stereo PWM",
   "frequency": "unsigned 12.4 fixed-point Hz",
   "waveforms": [
-    {"id":0,"name":"sine"},{"id":1,"name":"pulse"},{"id":2,"name":"saw"},{"id":3,"name":"triangle"},{"id":4,"name":"noise"}
+    {"id":8,"name":"sine"},{"id":16,"name":"triangle"},{"id":32,"name":"saw"},{"id":64,"name":"pulse"},{"id":128,"name":"noise"}
   ],
+  "waveformReservedBits": 7,
+  "waveformBits": {
+    "bits": "WAVEFORM is one bit per waveform: $08 sine, and in bits 4-7, where the SID's control register has them, $10 triangle, $20 saw, $40 pulse, $80 noise; $00, or any value with a reserved bit (0-2) set, is silent",
+    "combine": "several bits sound the bitwise AND of the selected waveforms' unsigned 8-bit outputs (the SID's combined waveforms, approximately)",
+    "pulse": "high while the phase's top byte is PULSE_WIDTH or more",
+    "noise": "the SID's 23-bit LFSR (bit 22 XOR bit 17 shifted in), clocked each time the phase's top 4 bits change (16 times a cycle), its output bits 20, 18, 14, 11, 9, 5, 2, 0; RESET_PHASE reseeds it to $7FFFFF",
+    "ring": "with RING, the triangle's fold follows its phase's top bit XOR MOD_SOURCE's"
+  },
   "masterVolume": {"min":0,"max":15,"default":15},
   "voiceVolume": {"min":0,"max":255,"default":255},
   "pan": {"min":-64,"max":63,"default":0},
   "voiceRecordBytes": 16,
-  "voiceOffsets": {"FREQ_L":0,"FREQ_H":1,"PULSE_WIDTH":2,"ATTACK_DECAY":3,"SUSTAIN_RELEASE":4,"WAVEFORM":5,"PAN":6,"CONTROL":7,"VOLUME":8,"SEQ_NOTE_INDEX_L":9,"SEQ_NOTE_INDEX_H":10,"SEQ_STATUS":11},
+  "voiceOffsets": {"FREQ_L":0,"FREQ_H":1,"PULSE_WIDTH":2,"ATTACK_DECAY":3,"SUSTAIN_RELEASE":4,"WAVEFORM":5,"PAN":6,"CONTROL":7,"VOLUME":8,"SEQ_NOTE_INDEX_L":9,"SEQ_NOTE_INDEX_H":10,"SEQ_STATUS":11,"MOD_SOURCE":12},
+  "modSource": {"bits": "0-1: the voice whose oscillator drives this voice's SYNC and RING", "default": "the previous voice: 0 <- 3, 1 <- 0, 2 <- 1, 3 <- 2"},
   "headerBytes": 16,
   "headerOffsets": {"VERSION":0,"VOLUME":1,"STATUS":2,"CHANNELS":3,"RATE_L":4,"RATE_H":5,"FLAGS":6},
   "headerStatusBits": {"ACTIVE":0,"QUEUE_OVERFLOW":1},
   "headerFlagBits": {"STEREO":0},
-  "controlBits": {"GATE":0,"RESET_PHASE":1},
+  "controlBits": {"GATE":0,"RESET_PHASE":1,"SYNC":2,"RING":3},
+  "controlBitEffects": {
+    "SYNC": "hard sync: the phase restarts each time MOD_SOURCE's phase top bit rises, after every phase has stepped for the sample",
+    "RING": "ring modulation: a triangle (waveform 3, or bit $10) inverts while MOD_SOURCE's phase top bit is set"
+  },
+  "filterBytes": 16,
+  "filterOffsets": {"CUTOFF_L":0,"CUTOFF_H":1,"RESONANCE":2,"MODE":3,"ROUTE":4},
+  "filterModeBits": {"LOW_PASS":0,"BAND_PASS":1,"HIGH_PASS":2},
+  "filter": {
+    "kind": "one state-variable filter, 12 dB/octave, in its topology-preserving form, run on the left and right sums of the routed voices after panning",
+    "cutoff": "unsigned 16-bit Hz, clamped to cutoffMaxHz",
+    "cutoffMaxHz": 20000,
+    "resonance": "0 (Q 0.71) to 255 (Q 4): damping k = 92682 - 299 x RESONANCE in Q16",
+    "mode": "the selected outputs are summed (LOW_PASS + HIGH_PASS is a notch); a routed voice is silent while MODE is 0",
+    "route": "bit v sends voice v through the filter instead of straight to the mix",
+    "arithmetic": "integer only, identical in MIA and the emulator: g = tan(pi x cutoff / 48000) in Q16 from an 80 Hz table linearly interpolated, kg = k + g, d = $FFFFFFFF / (65536 + k g / 65536 + g g / 65536); per sample x = in x 4096, hp = (x - kg s1 / 65536 - s2) d / 65536, bp = g hp / 65536 + s1, s1 = bp + g hp / 65536, lp = g bp / 65536 + s2, s2 = lp + g bp / 65536, out = sum / 4096",
+    "chain": "oscillator -> envelope -> VOLUME -> PAN -> (filter when routed) -> mix -> AUDIO_VOLUME -> clamp"
+  },
   "commands": {"enable":"$60","stop":"$61","reset":"$62","sequencerLoad":"$63","sequencerStart":"$64","sequencerStop":"$65","voiceTake":"$66","voiceRelease":"$67","sequencerSetBase0":"$68","sequencerSetBase1":"$69","sequencerSetBase2":"$6A","sequencerSetBase3":"$6B"},
   "sequencer": {
     "trackFormat": "undeclared-length opcode stream at a per-voice track_base, decoded live until END, an unrecognized opcode byte, or a cursor past the top of MIA RAM",
@@ -31,16 +57,19 @@
     "durationBytes": 3,
     "opcodes": [
       {"id":0,"name":"END","payload":[],"durationConsuming":false,"effect":"stop decoding this voice's track"},
-      {"id":1,"name":"NOTE","payload":["freq_l","freq_h","dur_l","dur_m","dur_h"],"durationConsuming":true,"effect":"write FREQ_L/FREQ_H, gate off then on with phase reset so the envelope restarts from attack, last exactly dur ticks counting the decode tick (dur 0 lasts 1), advance note_index"},
-      {"id":2,"name":"REST","payload":["dur_l","dur_m","dur_h"],"durationConsuming":true,"effect":"gate off, last exactly dur ticks counting the decode tick (dur 0 lasts 1), advance note_index"},
+      {"id":1,"name":"NOTE","payload":["freq_l","freq_h","dur_l","dur_m","dur_h"],"durationConsuming":true,"effect":"write FREQ_L/FREQ_H, gate off then on with phase reset so the envelope restarts from attack (CONTROL's SYNC and RING bits are kept), last exactly dur ticks counting the decode tick (dur 0 lasts 1), advance note_index"},
+      {"id":2,"name":"REST","payload":["dur_l","dur_m","dur_h"],"durationConsuming":true,"effect":"gate off (CONTROL's SYNC and RING bits are kept), last exactly dur ticks counting the decode tick (dur 0 lasts 1), advance note_index"},
       {"id":3,"name":"SET_WAVE","payload":["waveform"],"durationConsuming":false,"effect":"write WAVEFORM"},
       {"id":4,"name":"SET_ADSR","payload":["attack_decay","sustain_release"],"durationConsuming":false,"effect":"write both envelope bytes"},
       {"id":5,"name":"SET_PAN","payload":["pan"],"durationConsuming":false,"effect":"write PAN"},
       {"id":6,"name":"SET_VOL","payload":["volume"],"durationConsuming":false,"effect":"write per-voice VOLUME"},
       {"id":7,"name":"SET_PULSE","payload":["pulse_width"],"durationConsuming":false,"effect":"write PULSE_WIDTH"},
       {"id":8,"name":"JUMP","payload":["offset_l","offset_m","offset_h"],"durationConsuming":false,"effect":"set cursor to (address right after this record) + offset, a signed 24-bit little-endian self-relative value; does not advance note_index; used for looping instead of a dedicated LOOP opcode"},
-      {"id":9,"name":"TIE","payload":["freq_l","freq_h","dur_l","dur_m","dur_h"],"durationConsuming":true,"effect":"while the gate is up, write FREQ_L/FREQ_H only so the sounding note carries on without a new attack; with the voice released, or where catch-up resumes on it, act exactly like NOTE; last exactly dur ticks counting the decode tick (dur 0 lasts 1), advance note_index"}
+      {"id":9,"name":"TIE","payload":["freq_l","freq_h","dur_l","dur_m","dur_h"],"durationConsuming":true,"effect":"while the gate is up, write FREQ_L/FREQ_H only so the sounding note carries on without a new attack; with the voice released, or where catch-up resumes on it, act exactly like NOTE; last exactly dur ticks counting the decode tick (dur 0 lasts 1), advance note_index"},
+      {"id":10,"name":"SET_MOD","payload":["flags","source"],"durationConsuming":false,"effect":"set the voice's CONTROL SYNC and RING bits from flags bits 2-3, its filter ROUTE bit from flags bit 4 (modFilterBit), and MOD_SOURCE from source bits 0-1; the gate is left as it is, so nothing restarts"},
+      {"id":11,"name":"SET_FILTER","payload":["cutoff_l","cutoff_h","resonance","mode"],"durationConsuming":false,"effect":"write the shared filter's CUTOFF, RESONANCE and MODE"}
     ],
+    "modFilterBit": 4,
     "decodeBudgetOpcodes": 32,
     "catchupBudgetEvents": 8,
     "noteIndex": {"offset":"SEQ_NOTE_INDEX_L/SEQ_NOTE_INDEX_H","bytes":2,"wraps":65536,"resetBy":"sequencerLoad","notResetBy":"JUMP"},

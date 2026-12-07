@@ -27,7 +27,7 @@ export type StudioSessionV2 = StudioProjectV2 & {format?: string; version?: numb
 
 const KIND_FOLDERS: Record<keyof PortableAssetSet, string> = {
  palettes: "palettes", paletteConfigs: "palette-configs", tilesets: "tilesets", backgrounds: "backgrounds",
- overlays: "overlays", stamps: "stamps", shapes: "shapes", animations: "animations", instruments: "instruments", sounds: "sounds", songs: "songs",
+ overlays: "overlays", stamps: "stamps", shapes: "shapes", animations: "animations", instruments: "instruments", sounds: "sounds", songs: "songs", data: "data",
 };
 
 /** A file name from an asset name: letters, digits, dot, dash and underscore. */
@@ -60,7 +60,7 @@ export function importStudioProject(session: StudioSessionV2, name: string): Por
  for (const kind of Object.keys(KIND_FOLDERS) as Array<keyof PortableAssetSet>) {
   const used = new Set<string>();
   const list = (assets[kind] ?? []) as Array<{name: string}>;
-  if (kind === "stamps" && !list.length) continue;
+  if ((kind === "stamps" || kind === "data") && !list.length) continue;
   manifest.assets[kind] = list.map(asset => {
    const stem = fileStem(asset.name);
    let path = `assets/${KIND_FOLDERS[kind]}/${stem}.json`;
