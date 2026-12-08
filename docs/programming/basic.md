@@ -46,6 +46,9 @@ BASIC drives four PSG voices and a MIA-side background sequencer.
 The MIA repository documents the sequencer binary event format used by BASIC `TRACK`/`BAND`.
 `WAVE` and `TRACK`'s `W` take the `WAVEFORM` bits: `$08` sine, `$10` triangle, `$20` saw, `$40`
 pulse and `$80` noise, added together to combine (`WAVE 0,64` is pulse). `FILTER
-cutoff,resonance,mode,voices` sets the filter at `$12050`. The `SYNC` and `RING` control bits and
-`MOD_SOURCE` have no statements: a program writes them with `MPOKE` (`docs/architecture/audio.md`). `NOTE` and `GATE` change only `CONTROL`'s gate
-and phase bits, so a voice keeps the `SYNC` and `RING` a program set.
+cutoff,resonance,mode,voices` sets the filter at `$12050`. `MOD voice,modulation[,source]` sets a
+voice's `SYNC` (4), `RING` (8) and filter routing (16), added together, and its `MOD_SOURCE`
+(omitted, the voice before), as the sequencer's `SET_MOD` does. `NOTE` and `GATE` change only
+`CONTROL`'s gate and phase bits, so a voice keeps its `SYNC` and `RING`. In a `TRACK` string, `M`
+takes `MOD`'s numbers and `Y` the filter's cutoff, resonance and mode (`Y500,150,1`), compiled to
+`SET_MOD` and `SET_FILTER`.

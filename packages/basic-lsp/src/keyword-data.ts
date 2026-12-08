@@ -2216,6 +2216,35 @@ export const basicKeywordEntries: readonly BasicKeywordEntry[] = [
     "summary": "Sets the sound filter: its cutoff, resonance and mode, and which voices go through it."
   },
   {
+    "keyword": "MOD",
+    "kind": "statement",
+    "syntax": "MOD voice,modulation[,source]",
+    "arguments": [
+      {
+        "name": "voice",
+        "type": "number",
+        "min": 0,
+        "max": 3
+      },
+      {
+        "name": "modulation",
+        "type": "number",
+        "min": 0,
+        "max": 28,
+        "note": "4 hard sync, 8 ring modulation, 16 through the filter, added together; 0 for none. Any other bit raises ILLEGAL QUANTITY."
+      },
+      {
+        "name": "source",
+        "type": "number",
+        "optional": true,
+        "min": 0,
+        "max": 3,
+        "note": "The voice that drives the sync and ring modulation; omitted, the voice before (voice 3 for voice 0)."
+      }
+    ],
+    "summary": "Sets a voice's hard sync and ring modulation by another voice, and whether it goes through the filter; a sounding note carries on."
+  },
+  {
     "keyword": "NTREAD",
     "kind": "statement",
     "syntax": "NTREAD table,cell,count",
@@ -3137,7 +3166,7 @@ export const basicKeywordEntries: readonly BasicKeywordEntry[] = [
       {
         "name": "music",
         "type": "string",
-        "note": "MML music string, compiled at once: notes A-G with # + -, a length and dots, R rest, O octave, < >, L length, T tempo in quarter notes a minute (default 120), V volume, W waveform, & tie, | loop point. A number out of range (T outside 1-255, O over 7, V over 15, W with bit 0, 1 or 2 set, a length outside 1-64) gives ILLEGAL QUANTITY."
+        "note": "MML music string, compiled at once: notes A-G with # + -, a length and dots, R rest, O octave, < >, L length, T tempo in quarter notes a minute (default 120), V volume, W waveform, M modulation (as MOD, source omitted the voice before), Y filter (cutoff[,resonance[,mode]] as FILTER; omitted ones are the last Y's, at first 0 and low-pass; M's and Y's numbers are separated by spaces or commas), & tie, | loop point. A number out of range (T outside 1-255, O over 7, V over 15, W with bit 0, 1 or 2 set, a length outside 1-64, M or Y as MOD or FILTER) gives ILLEGAL QUANTITY."
       },
       {
         "name": "address",
