@@ -63,6 +63,11 @@ export function assetRuleDiagnostics(asset: PortableAsset): ClementinaDiagnostic
       break;
     case 'clementina-song':
       if (asset.loopStart !== undefined && asset.loopStart >= asset.length) diagnostics.push(diagnostic('asset.song.loop', '/loopStart', 'The loop starts outside the song'));
+      (asset.filter?.sweep ?? []).forEach((point, index, sweep) => {
+        const path = `/filter/sweep/${index}`;
+        if (point.step >= asset.length) diagnostics.push(diagnostic('asset.song.sweep', path, 'A cutoff point lies past the end of the song'));
+        if (index && point.step <= sweep[index - 1].step) diagnostics.push(diagnostic('asset.song.sweep', path, 'Cutoff points are out of order, or two share a step'));
+      });
       asset.voices.forEach((voice, voiceIndex) => {
         let end = 0;
         voice.notes.forEach((note, noteIndex) => {

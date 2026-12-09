@@ -101,6 +101,60 @@ test('an instrument plays its start frames, 1/60 s each, before its own waveform
   assert.deepEqual(short.slice(-23),[3,0x80, 1,...f(84),...dur(400), 3,0x10, 9,...f(48),...dur(400), 9,...f(36),...dur(2200), 0]);
 });
 
+/** A track as [sample, opcode, ...operands] records; timed records carry their duration last. */
+function decodeTrack(bytes){
+  const size={0:1,1:6,2:4,3:2,4:3,5:2,6:2,7:2,8:4,9:6,10:3,11:5};
+  const out=[];let at=0;
+  for(let i=0;i<bytes.length;i+=size[bytes[i]]){
+    const op=bytes[i],args=Array.from(bytes.slice(i+1,i+size[op]));
+    out.push({at,op,offset:i,args});
+    if(op===1||op===9)at+=args[2]|args[3]<<8|args[4]<<16;
+    if(op===2)at+=args[0]|args[1]<<8|args[2]<<16;
+  }
+  return out;
+}
+const cutoffs=records=>records.filter(r=>r.op===11).map(r=>[r.at,r.args[0]|r.args[1]<<8]);
+
+test('the cutoff lane holds, then glides from point to point and sets the filter as it goes',()=>{
+  const bell={...lead,id:'instrument:bell',wave:0x10,filter:true};
+  // 3,000 samples a step: one 48,000-sample note under a lane from 500 Hz at step 4 to 4 kHz at step 12.
+  const song={bpm:120,stepsPerBeat:4,length:16,filter:{cutoff:1200,resonance:160,mode:1,sweep:[{step:4,cutoff:500},{step:12,cutoff:4000}]},
+    voices:[{pan:0,notes:[{step:0,length:16,pitch:45,instrumentId:bell.id}]},{pan:0,notes:[]},{pan:0,notes:[]},{pan:0,notes:[]}]};
+  const records=decodeTrack(compileSong(song,[bell]).voices[0].bytes);
+  const set=cutoffs(records);
+  // The song's cutoff, then the first point; three octaves over 60 frames move more than 1/32 octave a frame.
+  assert.deepEqual(set.slice(0,3),[[0,1200],[12000,500],[12400,518]]);
+  assert.deepEqual(set.at(-1),[36000,4000]);
+  assert.equal(set.length,62);
+  assert.deepEqual(set.slice(2,-1).map(([at])=>at),Array.from({length:59},(_,k)=>12400+400*k));
+  assert.ok(set.slice(1).every(([,cutoff],k,all)=>!k||cutoff>all[k-1][1]),'the glide only rises');
+  assert.ok(records.filter(r=>r.op===11).every(r=>r.args[2]===160&&r.args[3]===1),'resonance and mode stay the song\'s');
+  // One attack: the note goes on as TIEs between the SET_FILTERs, and lasts as long as before.
+  assert.deepEqual(records.filter(r=>r.op===1).map(r=>r.at),[0]);
+  assert.equal(records.filter(r=>r.op===9).length,61);
+  assert.equal(records.at(-1).at,48000);
+});
+
+test('the cutoff lane splits rests too, and the loop start sets the cutoff it has there',()=>{
+  const bell={...lead,id:'instrument:bell',wave:0x10,filter:true};
+  const song={bpm:120,stepsPerBeat:4,length:16,loopStart:8,filter:{cutoff:1200,resonance:0,mode:1,sweep:[{step:4,cutoff:500},{step:12,cutoff:4000}]},
+    voices:[{pan:0,notes:[{step:0,length:2,pitch:45,instrumentId:bell.id}]},{pan:0,notes:[]},{pan:0,notes:[]},{pan:0,notes:[]}]};
+  const {voices}=compileSong(song,[bell]);
+  const records=decodeTrack(voices[0].bytes);
+  // After the note, a rest to the end, split at each SET_FILTER.
+  assert.ok(records.filter(r=>r.op===11&&r.at>6000).every(r=>{
+    const before=records[records.indexOf(r)-1];return before.op===2&&before.at+(before.args[0]|before.args[1]<<8|before.args[2]<<16)===r.at;
+  }));
+  // The loop starts at step 8, half way up the glide: 500 * sqrt(8) Hz.
+  const atLoop=records.find(r=>r.offset===voices[0].loop);
+  assert.equal(atLoop.op,11);
+  assert.deepEqual(cutoffs([atLoop]),[[24000,1414]]);
+  assert.equal(records.filter(r=>r.op===11&&r.at===24000).length,1,'set once there, after the loop start');
+  // Without points the track is as before: the cutoff at the start and at the loop start.
+  delete song.filter.sweep;
+  assert.deepEqual(cutoffs(decodeTrack(compileSong(song,[bell]).voices[0].bytes)),[[0,1200],[24000,1200]]);
+});
+
 test('a voice using sync, ring or the filter gets SET_MOD, and the song its filter',()=>{
   const bell={...lead,id:'instrument:bell',wave:0x10,ring:true,filter:true};
   const song={bpm:120,stepsPerBeat:4,length:4,filter:{cutoff:1200,resonance:160,mode:1},

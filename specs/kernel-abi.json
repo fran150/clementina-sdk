@@ -23,7 +23,7 @@
     {"address":1045,"hex":"$0415","symbol":"KERN_PRBYTE","description":"Prints A as two hex digits."},
     {"address":1048,"hex":"$0418","symbol":"KERN_PRSTR","description":"Prints the zero-terminated string KPTR points at, up to 255 bytes."},
     {"address":1051,"hex":"$041B","symbol":"KERN_LOAD","description":"Streams a PRG file into CPU RAM. A is the bank for $8000-$BFFF and KPTR a destination override or 0; C=1 jumps to KTMP (0 for the first byte) instead of returning."},
-    {"address":1054,"hex":"$041E","symbol":"KERN_EDITKEY","description":"Screen editor: returns the next character of the line edited on screen, ending with CR; BASIC reads its input lines through it."},
+    {"address":1054,"hex":"$041E","symbol":"KERN_EDITKEY","description":"Screen editor: returns the next character of the line edited on screen, ending with CR; Ctrl-C instead returns $03 with EDIT_STATE still 0. BASIC reads its input lines through it."},
     {"address":1057,"hex":"$0421","symbol":"KERN_CHROUT_GLYPH","description":"Draws A as a raw glyph at the cursor, never as a control code; A, X and Y are preserved."},
     {"address":1060,"hex":"$0424","symbol":"KERN_WOZMON","description":"Enters the WozMon monitor; its Q command returns to BASIC through KERN_WARMSTART."},
     {"address":1063,"hex":"$0427","symbol":"KERN_SET_BACKDROP","description":"Sets the screen backdrop color selector to A."},

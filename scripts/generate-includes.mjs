@@ -96,6 +96,7 @@ export function miaSections(specs) {
       sym('MIA_AUDIO_STATE_OFFSET', audioState),
       sym('MIA_AUDIO_HEADER_OFFSET', audioState),
       sym('MIA_AUDIO_HEADER_SIZE', audio.headerBytes, undefined, 'must', 'dec'),
+      sym('MIA_AUDIO_VERSION', audio.layoutVersion, 'HEADER_VERSION of this layout', 'must', 'dec'),
       sym('MIA_AUDIO_VOICES_OFFSET', audioState + audio.headerBytes),
       sym('MIA_AUDIO_VOICE_SIZE', audio.voiceRecordBytes, undefined, 'must', 'dec'),
       sym('MIA_AUDIO_VOICE_COUNT', audio.voices, undefined, 'must', 'dec'),

@@ -173,7 +173,9 @@ try {
  const dc=new DebugClient(process.execPath,dapBin,'clementina');
  await dc.start();
  try {
-  await dc.hitBreakpoint({program:debugRoot,emulator},{path:'src/main.s',line:7});
+  // The automation emulator: a launch is real time by default, which needs clementina-emulator.
+  // and breakpoints come with absolute paths, as VS Code sends them.
+  await dc.hitBreakpoint({program:debugRoot,emulator,realtime:false},{path:join(debugRoot,'src','main.s'),line:7});
   const scopes=await dc.scopesRequest({frameId:1});
   assert.equal(scopes.body.scopes[0].name,'Registers');
   const variables=await dc.variablesRequest({variablesReference:scopes.body.scopes[0].variablesReference});

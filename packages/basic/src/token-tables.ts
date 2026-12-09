@@ -24,9 +24,9 @@ export const basicSourceLimits = {maxLineNumber: 63999, maxInputCharacters: 80} 
 /** ROM interpreter hook used by source debuggers; synchronized with specs/basic.json. */
 export const basicRuntimeDebug = {
   /** NEWSTT2: every statement boundary, after the previous statement ran and before CURLIN moves to a new line. */
-  statementBoundaryAddress: 0x1ec2,
+  statementBoundaryAddress: 0x1ee4,
   /** Inside NEWSTT, right after CURLIN is set for a new numbered line and before its first statement runs. */
-  lineStartAddress: 0x1eb9,
+  lineStartAddress: 0x1edb,
   currentLineAddress: 0x0041,
   /** VARTAB, followed by ARYTAB: the simple-variable table's bounds. */
   variableTablePointerAddress: 0x0035,

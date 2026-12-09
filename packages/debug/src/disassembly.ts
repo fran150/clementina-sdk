@@ -12,6 +12,13 @@ const sizes: Record<AddressMode, number> = {
   rel: 2, ind: 3, zpi: 2, zpxi: 2, zpiy: 2, absxi: 3, brk: 2, zprel: 3,
 };
 
+// The W65C02S's unused opcodes are NOPs that skip operand bytes; these skip one
+// or two. Every other unused opcode is one byte.
+const unusedSizes: Record<number, number> = {
+  0x02: 2, 0x22: 2, 0x42: 2, 0x62: 2, 0x82: 2, 0xc2: 2, 0xe2: 2,
+  0x44: 2, 0x54: 2, 0xd4: 2, 0xf4: 2, 0x5c: 3, 0xdc: 3, 0xfc: 3,
+};
+
 /** Format one operand using its W65C02S addressing mode. */
 function formatOperand(mode: AddressMode, address: number, data: readonly number[]): string {
   const byte = data[1]!;
@@ -50,13 +57,13 @@ export function decodeInstructions(address: number, bytes: readonly (number | nu
     const start = address + offset, opcode = bytes[offset];
     if (opcode === null || opcode === undefined) break;
     const definition = opcodes[opcode];
-    const size = definition ? sizes[definition[1]] : 1;
+    const size = definition ? sizes[definition[1]] : unusedSizes[opcode] ?? 1;
     const instructionBytes = bytes.slice(offset, offset + size);
     if (instructionBytes.length < size || instructionBytes.some(byte => byte === null)) break;
     const data = instructionBytes as number[];
     const text = definition
       ? definition[0] + formatOperand(definition[1], start, data)
-      : `.byte ${formatHex(opcode, 2)}`;
+      : `.byte ${data.map(byte => formatHex(byte, 2)).join(',')}`;
     result.push({address: start, bytes: data, text});
     offset += size;
   }

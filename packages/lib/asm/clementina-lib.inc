@@ -72,6 +72,7 @@ CL_ERR_FILE       = 3       ; the SD card reported an error, or the file is shor
 CL_ERR_RANGE      = 4       ; coordinates or a size fall outside the asset
 CL_ERR_MISSING    = 5       ; a shape an animation uses is not loaded
 CL_ERR_ARGUMENT   = 6       ; an argument is out of range
+CL_ERR_AUDIO      = 7       ; MIA's audio is an older layout: update its firmware
 
 ; An animation instance, which the game allocates: .res CL_ANIM_SIZE
 CL_ANIM_FILE     = 0           ; sprite file descriptor, 2 bytes

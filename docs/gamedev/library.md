@@ -119,6 +119,12 @@ the default slot.
 | Animation | `StartAnimation inst, file, anim, sprite, x, y`; `TickAnimation inst`; `MoveAnimation inst, x, y`; `StopAnimation inst` |
 | Song | `PlaySong song` (sets each voice's track address, then loads and starts the voices); `StopSong song`; `SongPosition voice` |
 | Sound | `PlaySound sound, voice` (takes the voice with `AUDIO_VOICE_TAKE`); `TickSound voice` (after the last frame it releases the gate and gives the voice back with `AUDIO_VOICE_RELEASE`); `StopSound voice` |
+
+`PlaySong` and `PlaySound` first read MIA's audio layout version. On firmware
+older than `MIA_AUDIO_VERSION` they start nothing and fail with `CL_ERR_AUDIO`:
+that firmware reads the waveform numbers as other waveforms. The generated
+loader already stops on such firmware ([program loading](../program-loading.md)),
+so a game reaches this only when it is started some other way.
 | Timing | `WaitTick` (A = the ticks since the last `WaitTick`, 1–255; the first returns at once) |
 | Input | `ReadPad player` (A = the `CL_PAD_*` bits held on gamepad 0–3; a disconnected gamepad reads as 0); `ReadPadPressed player` (the same, and `cl_pad_pressed` = the bits newly pressed since that player's last call); `KeyHeld usage` (A = nonzero while that Keyboard/Keypad usage is held) |
 | Sprite stream | `SpritesBegin [first]`; `PutShape shape, x, y[, flips[, palette]]`; `PutAnim actor`; `SpritesEnd` |

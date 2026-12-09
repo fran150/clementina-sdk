@@ -1136,6 +1136,32 @@ export const schemas = {
             "type": "integer",
             "minimum": 1,
             "maximum": 7
+          },
+          "sweep": {
+            "description": "The cutoff lane, in step order: cutoff holds until the first point, the cutoff glides from each point to the next, and the last one holds",
+            "type": "array",
+            "maxItems": 4096,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "step",
+                "cutoff"
+              ],
+              "properties": {
+                "step": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4095
+                },
+                "cutoff": {
+                  "description": "Hz",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20000
+                }
+              }
+            }
           }
         }
       }
@@ -1991,6 +2017,24 @@ export const schemas = {
                   "type": "integer",
                   "minimum": 5632,
                   "maximum": 49152
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "version"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "audioVersion"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 255
                 }
               }
             },

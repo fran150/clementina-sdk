@@ -1,7 +1,7 @@
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {buildAssembly, runProcess, type AssemblyBuildResult, type ProcessRunner} from '@clementina/assembler';
-import {chrBankAddress, encodePaletteConfig, encodeTileset, MIA_PALETTE_ADDRESS} from '@clementina/assets';
+import {AUDIO_LAYOUT_VERSION, chrBankAddress, encodePaletteConfig, encodeTileset, MIA_PALETTE_ADDRESS} from '@clementina/assets';
 import {
   checkBootstrapSource, checkLoadPlanLaunch, compileBasicProgram, inspectBasicProgram,
   type BasicLoadStep, type LoadPlan, type LoadStep, type MiaLoadStep, type PrgLoadStep,
@@ -189,7 +189,8 @@ async function buildBasicPart(state: BuildState, config: ProjectBasicBuild): Pro
 const DEFAULT_PHI2_HZ = 1_200_000;
 
 /**
- * Build each declared part and combine them into one load plan: the CPU
+ * Build each declared part and combine them into one load plan: a check of
+ * MIA's audio layout when the assets include songs or sounds, the CPU
  * speed when `target.phi2Hz` is not the board's 1.2 MHz, MEMSIZ, the
  * video and asset loads, each bank's PRG (BANK n:BLOAD), the PRG, then the BASIC program. Without a BASIC
  * program the PRG is the terminal BRUN step; with one, it is BLOADed and returns.
@@ -199,6 +200,10 @@ async function buildParts(state: BuildState, runner: ProcessRunner): Promise<Val
   const parts: BuiltParts = {};
   const steps: LoadStep[] = [];
   const phi2Hz = state.project.manifest.target.phi2Hz;
+  // Songs and sounds carry this layout's waveform numbers, which older firmware plays as other sounds.
+  if (config.assets?.include.some(entry => entry.kind === 'song' || entry.kind === 'sound')) {
+    steps.push({kind: 'audioVersion', version: AUDIO_LAYOUT_VERSION});
+  }
   if (phi2Hz !== undefined && phi2Hz !== DEFAULT_PHI2_HZ) steps.push({kind: 'speed', hz: phi2Hz});
   if (config.basic?.memoryTop !== undefined) steps.push({kind: 'memoryTop', address: config.basic.memoryTop});
   steps.push(...state.videoSteps);

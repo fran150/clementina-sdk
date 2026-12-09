@@ -67,11 +67,15 @@ function startFrames(frames: unknown): boolean {
     && (frame.fixed ? audioRange(frame.pitch, 0, NOTE_COUNT - 1) : audioRange(frame.pitch, -(NOTE_COUNT - 1), NOTE_COUNT - 1)));
 }
 
-/** A song's optional filter: cutoff in Hz, resonance, and at least one MODE bit. */
-function songFilter(filter: unknown): boolean {
+/** A song's optional filter: cutoff in Hz, resonance, at least one MODE bit, and cutoff points in step order within the song. */
+function songFilter(filter: unknown, length: number): boolean {
   if (filter === undefined) return true;
-  const f = filter as {cutoff?: unknown; resonance?: unknown; mode?: unknown};
-  return !!f && audioRange(f.cutoff, 0, FILTER_CUTOFF_MAX) && audioRange(f.resonance, 0, 255) && audioRange(f.mode, 1, 7);
+  const f = filter as {cutoff?: unknown; resonance?: unknown; mode?: unknown; sweep?: unknown};
+  if (!f || !audioRange(f.cutoff, 0, FILTER_CUTOFF_MAX) || !audioRange(f.resonance, 0, 255) || !audioRange(f.mode, 1, 7)) return false;
+  if (f.sweep === undefined) return true;
+  if (!Array.isArray(f.sweep) || f.sweep.length > MAX_SONG_STEPS) return false;
+  return f.sweep.every((point: {step?: unknown; cutoff?: unknown}, index: number, sweep: Array<{step: number}>) =>
+    !!point && audioRange(point.step, index ? sweep[index - 1].step + 1 : 0, length - 1) && audioRange(point.cutoff, 0, FILTER_CUTOFF_MAX));
 }
 
 /** Validate Studio instrument records before conversion to portable assets. */
@@ -102,7 +106,7 @@ export function validateStudioSongs(songs: StudioSongRecord[], instruments: Stud
       throw Error(`Invalid tempo in "${song.name}"`);
     }
     if (!audioRange(song.length, 1, MAX_SONG_STEPS)) throw Error(`A song is 1 to ${MAX_SONG_STEPS} steps long`);
-    if (!songFilter(song.filter)) throw Error(`Invalid filter in "${song.name}"`);
+    if (!songFilter(song.filter, song.length)) throw Error(`Invalid filter in "${song.name}"`);
     if (song.loopStart !== undefined && !audioRange(song.loopStart, 0, song.length - 1)) {
       throw Error(`The loop in "${song.name}" starts outside the song`);
     }

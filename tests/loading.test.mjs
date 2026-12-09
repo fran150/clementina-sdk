@@ -333,6 +333,18 @@ test('a memoryTop step lowers MEMSIZ and clears the warning for a PRG wholly abo
   assert.equal(checkLoadPlan({...base, steps: [{kind: 'memoryTop', address: 0x1000}, ...steps]}).ok, false);
 });
 
+test('an audioVersion step stops the loader on older MIA firmware and names it', () => {
+  const base = {format: 'clementina-load-plan', version: 1};
+  const steps = [{kind: 'audioVersion', version: 3}, {kind: 'prg', path: 'CODE.PRG', loadAddress: 0x7000, length: 0x100, runAddress: 0x7000}];
+  const check = 'IF MPEEK(73728)<3 THEN PRINT "THIS NEEDS NEWER MIA FIRMWARE.":END';
+  assert.deepEqual(renderBootstrapSource({...base, steps}).trimEnd().split('\n'), [
+    '10 REM CHECK THE MIA FIRMWARE', `20 ${check}`, '30 BANK 0:BRUN "CODE.PRG"',
+  ]);
+  assert.deepEqual(renderLoadPlanLaunch({...base, steps: [steps[0], {kind: 'basic', path: 'GAME.BAS', length: 2}]}).lines, [check, 'LOAD "GAME.BAS"']);
+  assert.equal(checkLoadPlan({...base, steps: [steps[0], ...steps]}).ok, false);
+  assert.equal(checkLoadPlan({...base, steps: [{kind: 'audioVersion', version: 0}, steps[1]]}).ok, false);
+});
+
 test('a speed step sets the CPU clock through CFG_SPEED_L/M/H before the other steps', () => {
   const base = {format: 'clementina-load-plan', version: 1};
   const steps = [{kind: 'speed', hz: 2000000}, {kind: 'prg', path: 'CODE.PRG', loadAddress: 0x7000, length: 0x100, runAddress: 0x7000}];

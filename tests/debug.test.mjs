@@ -28,6 +28,12 @@ test('65C02 disassembly decodes branches and stops at unreadable bytes',()=>{
  assert.throws(()=>decodeInstructions(0x6000,[0xea],65),RangeError);
 });
 
+test('65C02 disassembly skips an unused opcode\'s operand bytes as the CPU does',()=>{
+ assert.deepEqual(decodeInstructions(0x6000,[0x5c,0x34,0x12,0x02,0xea,0x03,0xe8],4).map(item=>item.text),[
+  '.byte $5C,$34,$12', '.byte $02,$EA', '.byte $03', 'INX',
+ ]);
+});
+
 test('65C02 disassembly formats distinct operand modes without reading past an instruction',()=>{
  assert.deepEqual(decodeInstructions(0x6000,[0xa9,0x42,0xb1,0x20,0x7c,0x34,0x12,0x00,0x99,0xbd,0x78,0x56],5).map(item=>item.text),[
   'LDA #$42', 'LDA ($20),Y', 'JMP ($1234,X)', 'BRK', 'LDA $5678,X',

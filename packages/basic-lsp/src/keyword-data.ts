@@ -2618,7 +2618,7 @@ export const basicKeywordEntries: readonly BasicKeywordEntry[] = [
         "type": "number",
         "min": 0,
         "max": 16777215,
-        "note": "MIA RAM destination. BASIC accepts 24 bits and leaves addresses past MIA RAM to the firmware."
+        "note": "MIA RAM destination. BASIC accepts 24 bits; MIA refuses an address past its RAM with FILE I/O ERROR."
       }
     ],
     "summary": "Loads a whole file straight into MIA RAM at a raw address, stopping at the end of the file or of MIA RAM."
@@ -2637,7 +2637,7 @@ export const basicKeywordEntries: readonly BasicKeywordEntry[] = [
         "type": "number",
         "min": 0,
         "max": 16777215,
-        "note": "MIA RAM source. BASIC accepts 24 bits and leaves addresses past MIA RAM to the firmware."
+        "note": "MIA RAM source. BASIC accepts 24 bits; MIA refuses an address past its RAM with FILE I/O ERROR."
       },
       {
         "name": "length",

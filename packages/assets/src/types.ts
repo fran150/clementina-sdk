@@ -215,6 +215,17 @@ export interface SongFilter {
   cutoff: number;
   resonance: number;
   mode: number;
+  /**
+   * The cutoff lane, in step order: `cutoff` holds until the first point, the
+   * cutoff glides from each point to the next, and the last one holds.
+   */
+  sweep?: SongFilterPoint[];
+}
+
+/** A point on a song's cutoff lane: the cutoff in Hz at `step`. */
+export interface SongFilterPoint {
+  step: number;
+  cutoff: number;
 }
 
 /** One 60 Hz frame of a sound effect: the values written to its voice. */

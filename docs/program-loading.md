@@ -121,7 +121,7 @@ claim on that range: sequencer tracks have no default address (see
 `{kind: 'memoryTop', address}` lowers BASIC's `MEMSIZ` to `address` (`$1600` to
 `$C000`) with `POKE $3F,lo:POKE $40,hi:CLEAR`. A plan may have one. A returning
 bank-0 PRG step that lies wholly from `address` to `$BFFF` does not warn.
-`build.basic.memoryTop` puts this step first, after a speed step.
+`build.basic.memoryTop` puts this step first, after an audio version step and a speed step.
 
 ## Speed step
 
@@ -138,12 +138,32 @@ POKE $FFE2,$22:POKE $FFE3,$1E
 Writing `CFG_SPEED_H` commits the change, so the rest of the plan and the
 program run at the new speed, on the board and in the emulator, whose pacing
 follows MIA's speed. A plan may have one. A `target.phi2Hz` other than
-1,200,000 puts this step first; the default speed adds no step.
+1,200,000 puts this step first, after an audio version step; the default speed adds no step.
 
-In a numbered bootstrap (`boot.cbas`, `BOOT.BAS`) the two POKE-only steps get
-a short `REM` line before them, `REM SET CPU SPEED` and `REM MOVE BASIC MEMORY
-TOP`, so the loader reads without the memory map. Direct launches leave them
-out.
+## Audio version step
+
+`{kind: 'audioVersion', version}` stops the loader when MIA's audio layout,
+the `VERSION` byte at `$12000` (`docs/architecture/audio.md`), is older than
+`version`:
+
+```basic
+IF MPEEK(73728)<3 THEN PRINT "THIS NEEDS NEWER MIA FIRMWARE.":END
+```
+
+Older firmware reads the waveform numbers of songs and sounds as other
+waveforms, so without it a program would play wrong sounds without a word.
+The address is decimal because older ROMs read no hex. A plan may have one.
+A build whose `build.assets.include` has a song or a sound puts this step
+first, with the layout the SDK builds for (`AUDIO_LAYOUT_VERSION` in
+`@clementina/assets`); `PlaySong` and `PlaySound` also fail with
+`CL_ERR_AUDIO` on an older layout (`docs/gamedev/library.md`). A BASIC program
+needs no check: older firmware carries an older ROM, whose `WAVE` refuses the
+new waveform numbers.
+
+In a numbered bootstrap (`boot.cbas`, `BOOT.BAS`) the speed, memory top and
+audio version steps get a short `REM` line before them, `REM SET CPU SPEED`,
+`REM MOVE BASIC MEMORY TOP` and `REM CHECK THE MIA FIRMWARE`, so the loader
+reads without the memory map. Direct launches leave them out.
 
 ## BASIC terminal step
 

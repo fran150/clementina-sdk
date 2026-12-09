@@ -4,14 +4,24 @@
 
 .segment "CODE"
 
-; Starts the audio interrupt (AUDIO_ENABLE) unless it runs. Uses cl_loc.
+; Starts the audio interrupt (AUDIO_ENABLE) unless it runs. MIA firmware with
+; an older audio layout than MIA_AUDIO_VERSION reads the same waveform numbers
+; as other sounds, so there it starts nothing and fails with CL_ERR_AUDIO.
+; Uses cl_loc.
 cl_audio_on:
-        lda #<(MIA_AUDIO_HEADER_OFFSET + MIA_AUDIO_HEADER_STATUS)
+        lda #<(MIA_AUDIO_HEADER_OFFSET + MIA_AUDIO_HEADER_VERSION)
         sta cl_loc
-        lda #>(MIA_AUDIO_HEADER_OFFSET + MIA_AUDIO_HEADER_STATUS)
+        lda #>(MIA_AUDIO_HEADER_OFFSET + MIA_AUDIO_HEADER_VERSION)
         sta cl_loc+1
-        lda #^(MIA_AUDIO_HEADER_OFFSET + MIA_AUDIO_HEADER_STATUS)
+        lda #^(MIA_AUDIO_HEADER_OFFSET + MIA_AUDIO_HEADER_VERSION)
         sta cl_loc+2
+        jsr cl_peek
+        cmp #MIA_AUDIO_VERSION
+        bcs :+
+        lda #CL_ERR_AUDIO
+        jmp cl_fail
+:       lda #<(MIA_AUDIO_HEADER_OFFSET + MIA_AUDIO_HEADER_STATUS)
+        sta cl_loc                  ; the same page as VERSION
         jsr cl_peek
         and #MIA_AUDIO_STATUS_ACTIVE
         bne @on
@@ -21,7 +31,8 @@ cl_audio_on:
         stz CMD_PARAM3
         lda #MIA_CMD_AUDIO_ENABLE
         sta CMD_TRIGGER
-@on:    rts
+@on:    clc
+        rts
 
 ; A = command, X = voice: sends it with that voice's bit as the mask.
 cl_voice_command:

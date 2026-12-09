@@ -149,8 +149,8 @@ test('names resolve through scopes, includes and modules', () => {
     const at = workspace.targetAt('/p/src/game.s', line, character);
     return at && `${at.target.path}:${at.target.symbol.span.line}`;
   };
-  assert.equal(target(20, 3), '/lib/clementina-lib.inc:575', 'a library macro');
-  assert.equal(target(22, 8), '/lib/clementina-lib.inc:103', 'a library constant');
+  assert.equal(target(20, 3), '/lib/clementina-lib.inc:576', 'a library macro');
+  assert.equal(target(22, 8), '/lib/clementina-lib.inc:104', 'a library constant');
   assert.equal(target(27, 7), '/p/src/score.s:4', 'a label another module exports');
   assert.equal(target(29, 7), '/p/src/game.s:19', 'a label in the same .proc');
   assert.equal(target(23, 7), '/p/src/game.s:28', 'a cheap local');
@@ -177,7 +177,7 @@ test('hover explains instructions in the mode the line uses, directives, symbols
   assert.match(hover(5, 12), /Value: \$10 \(16, %00010000\)/u);
   assert.match(hover(5, 3), /\*\*SPEED\*\* — constant[\s\S]*Value: \$21 \(33/u);
   assert.match(hover(21, 4), /ReadPad player: A = the CL_PAD_\* bits/u);
-  assert.match(hover(21, 4), /Clementina library, clementina-lib\.inc:581/u);
+  assert.match(hover(21, 4), /Clementina library, clementina-lib\.inc:582/u);
   assert.match(hover(1, 0, '/p/src/score.s'), /\$0280 \(640\)/u);
   assert.match(hover(31, 7), /Unnamed label on line 31/u);
   assert.match(hover(26, 13), /Enemy::hp[\s\S]*Value: \$03/u);

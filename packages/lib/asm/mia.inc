@@ -324,6 +324,7 @@ MIA_INPUT_MODE_USB_HOST                   = $02
 MIA_AUDIO_STATE_OFFSET                    = $012000
 MIA_AUDIO_HEADER_OFFSET                   = $012000
 MIA_AUDIO_HEADER_SIZE                     = 16
+MIA_AUDIO_VERSION                         = 3         ; HEADER_VERSION of this layout
 MIA_AUDIO_VOICES_OFFSET                   = $012010
 MIA_AUDIO_VOICE_SIZE                      = 16
 MIA_AUDIO_VOICE_COUNT                     = 4

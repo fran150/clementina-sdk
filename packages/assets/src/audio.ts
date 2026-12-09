@@ -9,6 +9,8 @@ import type {InstrumentAsset, SongAsset, SongFilter, SongNote, SongVoice, SoundA
 /** MIA's sequencer tick rate: song positions and NOTE/TIE/REST durations count these. MIA mixes 2 output samples per tick, at 48 kHz. */
 export const AUDIO_SAMPLE_RATE = 24000;
 export const AUDIO_VOICE_COUNT = 4;
+/** The MIA audio layout songs and sounds are built for: the header's VERSION byte (specs/audio.json layoutVersion). */
+export const AUDIO_LAYOUT_VERSION = 3;
 /** Sequencer opcodes (clementina-mia docs/audio-sequencer.md). */
 export const SEQ_OP = {END: 0, NOTE: 1, REST: 2, SET_WAVE: 3, SET_ADSR: 4, SET_PAN: 5, SET_VOL: 6, SET_PULSE: 7, JUMP: 8, TIE: 9, SET_MOD: 10, SET_FILTER: 11} as const;
 /** SET_MOD's flags bit that routes the voice through the filter (SYNC and RING use CONTROL's bits). */
@@ -69,7 +71,9 @@ export interface CompiledSong {
  * A voice whose notes use sync, ring or the filter gets a SET_MOD with each
  * instrument, its source the previous voice. When any note goes through the
  * filter, the first voice with notes sets the song's filter (SET_FILTER) at
- * its start and its loop start.
+ * its start and its loop start, and as the cutoff lane changes it
+ * (filterEvents): a note or rest there is split, the note going on as a TIE,
+ * so that voice's note index counts the pieces.
  */
 export function compileSong(song: SongData, instruments: readonly InstrumentData[]): CompiledSong {
   const byId = new Map(instruments.map(instrument => [instrument.id, instrument]));
@@ -80,11 +84,58 @@ export function compileSong(song: SongData, instruments: readonly InstrumentData
   const filtered = song.voices.some(voice => voice.notes.some(note => byId.get(note.instrumentId)?.filter));
   const filterVoice = filtered ? song.voices.findIndex(voice => voice.notes.length) : -1;
   const filter = song.filter ?? DEFAULT_SONG_FILTER;
-  const filterOps = [SEQ_OP.SET_FILTER, filter.cutoff & 255, filter.cutoff >> 8, filter.resonance, filter.mode];
+  const events = filtered ? filterEvents(song, filter, at) : [];
   const voices = song.voices.map((voice, index) => voice.notes.length
-    ? compileVoice(voice, index, byId, at, song.length, loop, index === filterVoice ? filterOps : null)
+    ? compileVoice(voice, index, byId, at, song.length, loop, index === filterVoice ? {filter, events} : null)
     : null);
   return {voices, samples: end, loopSample: loop === undefined ? null : at(loop)};
+}
+
+/** The lowest cutoff a glide is reckoned from: the log scale it follows has no 0. */
+const GLIDE_FLOOR_HZ = 20;
+/** How far a glide moves the cutoff before it is set again: 1/32 octave. */
+const GLIDE_STEP = Math.LN2 / 32;
+
+/** A SET_FILTER at `sample` to `cutoff`; `loop` marks the one at the loop start. */
+type FilterEvent = {sample: number; cutoff: number; loop?: boolean};
+
+/**
+ * When the song's cutoff is set: at the start, at the loop start, at each
+ * point of the cutoff lane, and while it glides from one point to the next -
+ * on a log scale, as a sweep is heard - at most every 1/60 s, once it has
+ * moved 1/32 octave. Without points: the start and the loop start.
+ */
+function filterEvents(song: SongData, filter: SongFilter, at: (step: number) => number): FilterEvent[] {
+  const end = at(song.length);
+  const points = (filter.sweep ?? []).filter(point => point.step < song.length)
+    .map(point => ({sample: at(point.step), cutoff: point.cutoff}));
+  const cutoffAt = (sample: number): number => {
+    const next = points.findIndex(point => point.sample > sample);
+    if (next === 0 || !points.length) return filter.cutoff;
+    const from = points[next === -1 ? points.length - 1 : next - 1];
+    if (next === -1 || from.sample === sample) return from.cutoff;
+    const to = points[next], t = (sample - from.sample) / (to.sample - from.sample);
+    const low = Math.log(Math.max(from.cutoff, GLIDE_FLOOR_HZ)), high = Math.log(Math.max(to.cutoff, GLIDE_FLOOR_HZ));
+    return Math.round(Math.exp(low + (high - low) * t));
+  };
+  const loopSample = song.loopStart === undefined ? -1 : at(song.loopStart);
+  const forced = new Set([0, loopSample, ...points.map(point => point.sample)]);
+  const times = new Set(forced);
+  for (let k = 1; k < points.length; k++) {
+    for (let sample = points[k - 1].sample + INSTRUMENT_FRAME_SAMPLES; sample < points[k].sample; sample += INSTRUMENT_FRAME_SAMPLES) times.add(sample);
+  }
+  const events: FilterEvent[] = [];
+  let last = -1;
+  for (const sample of [...times].filter(sample => sample >= 0 && sample < end).sort((a, b) => a - b)) {
+    const cutoff = cutoffAt(sample);
+    if (!forced.has(sample) && (cutoff === last
+      || Math.abs(Math.log(Math.max(cutoff, GLIDE_FLOOR_HZ) / Math.max(last, GLIDE_FLOOR_HZ))) < GLIDE_STEP)) continue;
+    // A loop at the start sets it twice, before the loop start and after it.
+    if (sample === loopSample && !sample) events.push({sample, cutoff});
+    events.push(sample === loopSample ? {sample, cutoff, loop: true} : {sample, cutoff});
+    last = cutoff;
+  }
+  return events;
 }
 
 /** An instrument's SET_MOD flags: SYNC and RING in CONTROL's bits, and the filter's. */
@@ -132,15 +183,41 @@ function appendTimedEvent(output: number[], opcode: typeof SEQ_OP.NOTE | typeof 
   }
 }
 
-/** Compile one voice to a relocatable sequencer opcode stream. */
-function compileVoice(voice: SongVoice, index: number, byId: Map<string, InstrumentData>, at: (step: number) => number, length: number, loop: number | undefined, filterOps: number[] | null): CompiledVoice {
+/**
+ * Compile one voice to a relocatable sequencer opcode stream. The voice that
+ * carries the song's filter gets its SET_FILTERs, `events` in time order.
+ */
+function compileVoice(voice: SongVoice, index: number, byId: Map<string, InstrumentData>, at: (step: number) => number, length: number, loop: number | undefined, filtering: {filter: SongFilter; events: FilterEvent[]} | null): CompiledVoice {
   const {segments, loopSegment} = voiceSegments(voice, length, loop);
   // Only a voice that uses them sends SET_MOD, from the previous voice.
   const modSource = voice.notes.some(note => modFlags(byId.get(note.instrumentId))) ? (index + AUDIO_VOICE_COUNT - 1) % AUDIO_VOICE_COUNT : null;
 
   const out: number[] = [];
+  const events = filtering?.events ?? [];
+  let next = 0, now = 0;
+  const setFilter = (event: FilterEvent): void => {
+    const {resonance, mode} = filtering!.filter;
+    out.push(SEQ_OP.SET_FILTER, event.cutoff & 255, event.cutoff >> 8, resonance, mode);
+  };
+  /** Sends the SET_FILTERs due by `now`, up to the loop start's, which the loop start sends. */
+  const flush = (): void => {
+    for (; next < events.length && events[next].sample <= now && !events[next].loop; next++) setFilter(events[next]);
+  };
+  /** A NOTE, TIE or REST, split where a SET_FILTER falls inside it: a note goes on as a TIE. */
+  const timed = (opcode: typeof SEQ_OP.NOTE | typeof SEQ_OP.TIE | typeof SEQ_OP.REST, samples: number, frequency = 0): void => {
+    flush();
+    while (samples > 0) {
+      const event = events[next];
+      const part = event && !event.loop && event.sample < now + samples ? event.sample - now : samples;
+      appendTimedEvent(out, opcode, part, frequency);
+      now += part;
+      samples -= part;
+      flush();
+      if (opcode === SEQ_OP.NOTE) opcode = SEQ_OP.TIE;
+    }
+  };
   out.push(SEQ_OP.SET_PAN, voice.pan & 255);
-  if (filterOps) out.push(...filterOps);
+  flush();
   // What the voice holds, as far as the track knows. No setting is known at
   // the start - a sound effect may have changed any of them - nor where
   // playback arrives from two places, the loop start. The gate counts as
@@ -163,11 +240,11 @@ function compileVoice(voice: SongVoice, index: number, byId: Map<string, Instrum
       loopOffset = out.length;
       state = {};
       gate = undefined;
-      if (filterOps) out.push(...filterOps);
+      if (events[next]?.loop) setFilter(events[next++]);
     }
     const samples = at(segment.to) - at(segment.from);
     if (!segment.note) {
-      appendTimedEvent(out, SEQ_OP.REST, samples);
+      timed(SEQ_OP.REST, samples);
       gate = false;
       return;
     }
@@ -185,12 +262,12 @@ function compileVoice(voice: SongVoice, index: number, byId: Map<string, Instrum
       const pitch = frame.fixed ? frame.pitch : Math.min(TOP_NOTE, Math.max(0, note.pitch + frame.pitch));
       const frameSamples = Math.min(INSTRUMENT_FRAME_SAMPLES, left);
       set('wave', SEQ_OP.SET_WAVE, [frame.wave]);
-      appendTimedEvent(out, k ? SEQ_OP.TIE : SEQ_OP.NOTE, frameSamples, noteFrequency(pitch));
+      timed(k ? SEQ_OP.TIE : SEQ_OP.NOTE, frameSamples, noteFrequency(pitch));
       left -= frameSamples;
     });
     if (left > 0) {
       if (frames.length) set('wave', SEQ_OP.SET_WAVE, [instrument!.wave]);
-      appendTimedEvent(out, tie || frames.length ? SEQ_OP.TIE : SEQ_OP.NOTE, left, noteFrequency(note.pitch));
+      timed(tie || frames.length ? SEQ_OP.TIE : SEQ_OP.NOTE, left, noteFrequency(note.pitch));
     }
     gate = true;
     if (!segment.continued) notes++;

@@ -9,6 +9,8 @@
 ; starts them.
 cl_play_song:
         jsr cl_set_desc
+        jsr cl_audio_on
+        bcs @fail
         jsr cl_desc_loc
         bcs @fail
         lda cl_loc+2
@@ -65,7 +67,6 @@ cl_play_song:
         inx
         cpx #4
         bne @voice
-        jsr cl_audio_on
         lda #MIA_CMD_AUDIO_SEQ_LOAD
         jsr mask_command
         lda #MIA_CMD_AUDIO_SEQ_START

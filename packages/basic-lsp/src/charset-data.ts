@@ -264,7 +264,7 @@ export const clasciiGlyphs: readonly string[] = [
 export const defaultPaletteColors: readonly (readonly number[])[] = [[6687,65535,65535,63488,64608,65216,2016,1887],[6687,63488,65535,63488,64608,65216,2016,1887],[6687,64608,65535,63488,64608,65216,2016,1887],[6687,65216,65535,63488,64608,65216,2016,1887],[6687,2016,65535,63488,64608,65216,2016,1887],[6687,1887,65535,63488,64608,65216,2016,1887],[6687,6687,65535,63488,64608,65216,2016,1887],[6687,43039,65535,63488,64608,65216,2016,1887],[6687,64127,65535,63488,64608,65216,2016,1887],[6687,0,65535,63488,64608,65216,2016,1887],[6687,33808,65535,63488,64608,65216,2016,1887],[6687,50712,65535,63488,64608,65216,2016,1887],[6687,31008,65535,63488,64608,65216,2016,1887],[6687,992,65535,63488,64608,65216,2016,1887],[6687,27391,65535,63488,64608,65216,2016,1887],[6687,65535,65535,63488,64608,65216,2016,1887]];
 
 /** Names of each bank's ink, the 16 text colors ESC 0-F and COLOR pick. */
-export const defaultInkNames: readonly string[] = ["white","red","orange","yellow","green","cyan","backdrop blue","violet","magenta / pink","black","gray","light gray","dark red / brown","dark green","blue","white"];
+export const defaultInkNames: readonly string[] = ["white","red","orange","yellow","green","cyan","backdrop blue","violet","magenta / pink","black","gray","light gray","brown","dark green","light blue","white"];
 
 /** Screen-editor glyph modes: in mode m a key from firstKey to lastKey types tile (key + m * step) mod 256. */
 export const glyphModes = {"count":3,"step":96,"firstKey":32,"lastKey":126} as const;

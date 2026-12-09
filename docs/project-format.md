@@ -326,7 +326,11 @@ rejected. A song is four voices of notes on a step grid,
 at a tempo, with an optional loop start and an optional `filter` (`cutoff` in
 Hz up to 20000, `resonance` 0-255 and `mode` 1 low-pass, 2 band-pass and 4
 high-pass, added together), which the song sets when it starts if any of its
-instruments go through the filter (low-pass at 2000 Hz when absent); its notes name instruments by id, and
+instruments go through the filter (low-pass at 2000 Hz when absent). The
+filter's optional `sweep` is its cutoff lane: points `{step, cutoff}` in step
+order, each inside the song and on its own step. `cutoff` holds until the first
+point, the cutoff glides from each point to the next on a log scale, and the
+last point holds. Its notes name instruments by id, and
 the notes on one voice must not overlap. Each note starts with its own attack,
 except a `legato` one, which carries on the note sounding before it with a new
 pitch and no new attack. A sound effect is one voice's register

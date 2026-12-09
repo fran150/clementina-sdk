@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {cp,mkdtemp,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
+import {AUDIO_LAYOUT_VERSION} from '../packages/assets/dist/audio.js';
 import {buildProject} from '../packages/build/dist/index.js';
 import {loadProject,saveProject} from '../packages/project/dist/node.js';
 import {startEmulatorProcess} from '../packages/emulator-client/dist/node.js';
@@ -127,7 +128,7 @@ try {
  await nextStop('song_playing');
  let audio=await c.audio();
  const voice=(bytes,index)=>bytes.slice(0x10+index*0x10,0x10+(index+1)*0x10);
- assert.equal(audio[0],2,'audio register layout version');
+ assert.equal(audio[0],AUDIO_LAYOUT_VERSION,'audio register layout version');
  assert.equal(audio[2]&1,1,'PlaySong enables audio');
  assert.deepEqual([0,1,2,3].map(i=>voice(audio,i)[11]&3),[1,1,0,0],'PlaySong starts its two populated tracks');
  await c.resume();
@@ -137,17 +138,17 @@ try {
  await c.resume();
  await nextStop('sound_started');
  audio=await c.audio();
- assert.deepEqual(voice(audio,2).slice(0,12),[0xa0,0x0f,128,4,2,1,0,3,220,0,0,2],
+ assert.deepEqual(voice(audio,2).slice(0,12),[0xa0,0x0f,128,4,2,64,0,3,220,0,0,2],
   'PlaySound takes voice 2 and writes its first frame');
  await c.resume();
  await nextStop('sound_second');
  audio=await c.audio();
- assert.deepEqual(voice(audio,2).slice(0,12),[0x88,0x13,128,4,2,1,0,3,200,0,0,2],
+ assert.deepEqual(voice(audio,2).slice(0,12),[0x88,0x13,128,4,2,64,0,3,200,0,0,2],
   'TickSound advances to the second frame');
  await c.resume();
  await nextStop('sound_third');
  audio=await c.audio();
- assert.deepEqual(voice(audio,2).slice(0,12),[0x70,0x17,96,4,2,1,0,0,160,0,0,2],
+ assert.deepEqual(voice(audio,2).slice(0,12),[0x70,0x17,96,4,2,64,0,0,160,0,0,2],
   'TickSound advances frequency, pulse and volume, then releases the gate');
  await c.resume();
  const third=audio;

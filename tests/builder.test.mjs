@@ -8,6 +8,7 @@ import {checkProject, checkProjectManifest, MIA_FREE_START, MIA_FREE_END} from '
 import {saveProject} from '../packages/project/dist/node.js';
 import {planAssetBuild, buildProject, libraryCodeSize} from '../packages/build/dist/index.js';
 import {libraryDirectory, LIBRARY_DESCRIPTOR, LIBRARY_STATE_SIZE, LIBRARY_ANIM_SIZE} from '../packages/lib/dist/index.js';
+import {AUDIO_LAYOUT_VERSION} from '../packages/assets/dist/audio.js';
 
 const fixture = JSON.parse(await readFile(new URL('./fixtures/portable-v1.json', import.meta.url)));
 function project() {
@@ -93,6 +94,10 @@ test('library CODE size ignores other segments and includes the last listing row
  ].join('\n');
  assert.equal(libraryCodeSize(listing),6);
 });
+test('AUDIO_LAYOUT_VERSION is the spec\'s audio layout',async()=>{
+ const audio=JSON.parse(await readFile(new URL('../specs/audio.json',import.meta.url),'utf8'));
+ assert.equal(AUDIO_LAYOUT_VERSION,audio.layoutVersion);
+});
 test('library public constants match the assembly descriptor and state ABI',async()=>{
  const inc=await readFile(join(libraryDirectory,'clementina-lib.inc'),'utf8');
  for(const [key,value] of Object.entries({...Object.fromEntries(Object.entries(LIBRARY_DESCRIPTOR).map(([k,v])=>[`CL_D_${k}`,v])),CL_STATE_SIZE:LIBRARY_STATE_SIZE,CL_ANIM_SIZE:LIBRARY_ANIM_SIZE})) assert.match(inc,new RegExp(`^${key}\\s*=\\s*${value}\\s*(?:;|$)`,'m'));
@@ -102,6 +107,9 @@ test('real toolchain builds the library demo, generated descriptors and SD card'
  const root=await mkdtemp(join(tmpdir(),'clementina-library-'));
  await cp(new URL('../examples/library-demo/',import.meta.url),root,{recursive:true});
  const r=await buildProject(root);assert.equal(r.ok,true,JSON.stringify(r.diagnostics));assert.equal(r.value.sdRoot,'build/sd');assert.equal(r.value.loadPlan.steps.at(-1).path,'DEMO.PRG');
+ // Its song and sound make the loader check MIA's audio layout first.
+ assert.deepEqual(r.value.loadPlan.steps[0],{kind:'audioVersion',version:AUDIO_LAYOUT_VERSION});
+ assert.equal(r.value.bootstrapSource.split('\n')[0],'10 REM CHECK THE MIA FIRMWARE');
  assert.ok((await readFile(join(root,'build/lib/clementina.lib'))).length>0);
  const code=r.value.assets.report.libraryCode;
  assert.ok(code['core.s']>0 && code['mia-index.s']>0 && code['location.s']>0);
@@ -124,6 +132,7 @@ test('real toolchain links the Clementina library into an assembly project witho
  const root=await mkdtemp(join(tmpdir(),'clementina-library-'));
  await cp(new URL('fixtures/assembly-only/',import.meta.url),root,{recursive:true});
  const plain=await buildProject(root);assert.equal(plain.ok,true,JSON.stringify(plain.diagnostics));
+ assert.equal(plain.value.loadPlan.steps.some(s=>s.kind==='audioVersion'),false,'no songs or sounds: no audio check');
  assert.ok((await readFile(join(root,'build/lib/clementina.lib'))).length>0);
  // A program that calls nothing from the library links none of it.
  assert.equal(plain.value.assembly.debug.segments.find(s=>s.name==='CODE').size,8);

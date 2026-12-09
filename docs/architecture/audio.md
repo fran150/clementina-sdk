@@ -79,7 +79,11 @@ SET_WAVE and 1/60 s of NOTE or TIE each, then a TIE in its own waveform.
 mode) sets the shared filter. The song compiler sends `SET_MOD` with each
 instrument on a voice whose instruments use sync, ring or the filter, from the
 previous voice, and the song's filter at the first voice's start and loop
-start when any note goes through it.
+start when any note goes through it. A song's cutoff lane (`filter.sweep`)
+adds a `SET_FILTER` at each point and, while the cutoff glides between two,
+at most every 1/60 s once it has moved 1/32 octave. That voice's note or rest
+is split there, the note carrying on as a `TIE`, so its note index counts the
+pieces.
 
 A track has no declared length and no header: it is opcode bytes at a
 per-voice `track_base`, decoded live until an `END`, an unrecognized opcode,

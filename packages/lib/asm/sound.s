@@ -21,6 +21,8 @@ cl_play_sound:
         jmp cl_fail
 :
 .endif
+        jsr cl_audio_on
+        bcs @fail
         jsr cl_desc_loc
         bcs @fail
         lda cl_a0                   ; where, and how many entries
@@ -42,7 +44,6 @@ cl_play_sound:
         iny
         lda (cl_desc),y
         sta left+1,x
-        jsr cl_audio_on
         lda #MIA_CMD_AUDIO_VOICE_TAKE
         ldx cl_a0
         jsr cl_voice_command
