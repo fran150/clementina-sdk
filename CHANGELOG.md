@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0-alpha.5
+
+Fifth alpha. MIA audio layout 3 (waveform bits, sync, ring and the filter) in songs, sounds and BASIC's `FILTER` and `MOD`, songs' cutoff lane, data assets, `.cbas` BASIC source and the ca65 language server. Games with songs or sounds need MIA firmware v0.1.0-alpha.2 or later. Tested with clementina-6502 v0.4.0-alpha.2, clementina-mia v0.1.0-alpha.2, clementina-video-client v0.1.0-alpha.2, clementina-studio v0.1.0-alpha.2 and cc65 2.19 (`cc65-v2.19`).
 
 - Songs take a cutoff lane: the filter's optional `sweep`, points `{step, cutoff}` in step order. The cutoff holds the filter's own until the first point, glides from point to point on a log scale and holds the last. `compileSong` sets it on the voice that carries the song's filter, at each point and every 1/60 s of a glide once the cutoff has moved 1/32 octave, splitting that voice's note (into a `TIE`, so no new attack) or rest there; songs without points compile as before. The song schema, `validateAssetSet` (`asset.song.sweep`), `validateStudioSongs` and the Studio v2 conversion take it. New `SongFilterPoint` in `@clementina/assets`.
 - Songs and sounds check the MIA firmware. A build whose assets include a song or a sound starts its loader with a new `audioVersion` step, `IF MPEEK(73728)<3 THEN PRINT "THIS NEEDS NEWER MIA FIRMWARE.":END` after `REM CHECK THE MIA FIRMWARE`: older firmware reads the waveform numbers as other waveforms and played wrong sounds without a word. `PlaySong` and `PlaySound` start nothing on such firmware and fail with the new `CL_ERR_AUDIO` (7). New `AudioVersionStep` in `@clementina/basic`, `AUDIO_LAYOUT_VERSION` in `@clementina/assets` and `MIA_AUDIO_VERSION` in `mia.inc`.

@@ -2,7 +2,7 @@
   "name": "clementina",
   "displayName": "Clementina",
   "description": "Debugging, BASIC, 65C02 assembly and ld65 linker configuration support, and clementina.yaml editing, for the Clementina homebrew computer",
-  "version": "0.3.0-alpha.4",
+  "version": "0.3.0-alpha.5",
   "repository": {"type": "git", "url": "git+https://github.com/fran150/clementina-sdk.git", "directory": "packages/vscode-extension"},
   "private": true,
   "license": "GPL-3.0-only",
@@ -203,10 +203,10 @@
     ]
   },
   "devDependencies": {
-    "@clementina/asm-lsp": "0.3.0-alpha.4",
-    "@clementina/basic-lsp": "0.3.0-alpha.4",
-    "@clementina/debug-adapter": "0.3.0-alpha.4",
-    "@clementina/project": "0.3.0-alpha.4",
+    "@clementina/asm-lsp": "0.3.0-alpha.5",
+    "@clementina/basic-lsp": "0.3.0-alpha.5",
+    "@clementina/debug-adapter": "0.3.0-alpha.5",
+    "@clementina/project": "0.3.0-alpha.5",
     "@types/node": "^26.6.2",
     "@types/vscode": "^1.138.0",
     "esbuild": "^0.28.2",
