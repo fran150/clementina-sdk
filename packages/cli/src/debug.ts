@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
-import type {ClementinaDiagnostic} from '@clementina/core';
+import {errorMessage, type ClementinaDiagnostic} from '@clementina/core';
 import type {createProjectDebugSession} from '@clementina/debug/node';
 import type {createHttpEmulatorClient} from '@clementina/emulator-client';
 import {resolveEmulatorExecutable} from '@clementina/emulator-client/node';
@@ -55,7 +55,11 @@ export async function debugProject(directory: string, options: DebugOptions, dep
     const [breakpoint] = await runtime.session.setSourceBreakpoints(breakpointPath, [options.line]);
     if (!breakpoint?.verified) fail('debug.breakpoint', breakpoint?.message ?? `${source}:${options.line} is not executable code`, source);
     await runtime.launch();
-    const snapshot = await runtime.session.waitForStop({timeoutMs: options.timeoutMs ?? 30_000});
+    const romWarning = await runtime.romWarning();
+    const snapshot = await runtime.session.waitForStop({timeoutMs: options.timeoutMs ?? 30_000}).catch((cause: unknown) => {
+      // A BASIC breakpoint on another ROM never stops: say why.
+      throw romWarning ? new CheckError([error('debug.rom', `${errorMessage(cause)}. ${romWarning}`, source)]) : cause;
+    });
     if (snapshot.state.stopReason !== 'breakpoint') fail('debug.stop', `Expected the breakpoint; stopped for ${snapshot.state.stopReason}`);
     const video = Buffer.from(await dependencies.createHttpEmulatorClient(runtime.endpoint).video());
     const memory = options.memory

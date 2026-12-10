@@ -7,7 +7,7 @@ import {checkGame} from './create-game.mjs';
 export async function verifyCode(projectDirectory, settings = {}, dependencies = {}) {
   const inspected = await checkGame(projectDirectory, settings, dependencies);
   const checks = inspected.report.checks;
-  if (!checks.memory?.length && !checks.beforeText) {
+  if (!checks.memory?.length && !checks.afterText) {
     throw Error('Add checks/code.json or checks/smoke.json before verifying code');
   }
   return inspected;

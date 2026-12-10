@@ -277,7 +277,10 @@ Kinds are `paletteConfig`, `tileset`, `background`, `overlay`, `sprites`, `song`
 1–31 and address `$8000–$BFFF`, and may span consecutive banks through bank 31.
 Duplicate or unresolved includes, reserved locations and invalid assembly
 constants are rejected. Overlapping slots are a warning
-(`project.build.slot.overlap`). Assets sharing a slot are alternatives.
+(`project.build.slot.overlap`). So is a sprite file whose tileset no shape
+uses yet (`project.build.include.sprites`): Studio makes a sprite drawing's
+shapes when it packs, so the project opens before they exist, but it doesn't
+build until they do. Assets sharing a slot are alternatives.
 
 Output includes `assets.inc`, `assets.s` and `memory-report.json`, next to the
 Clementina library's sources, listings, `lib/clementina.lib` and

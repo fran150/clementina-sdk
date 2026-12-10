@@ -39,6 +39,16 @@ test('Builder validates slot placement, bounds, overlap and include references',
  const collision=project();collision.manifest.build.assets.slots.push({name:'work_',mia:0x30000,size:1});assert.ok(codes(checkProject(collision)).includes('project.build.slot.symbol'));
  const p=project();p.manifest.build.assets.slots.push({name:'next',mia:0x24000,size:1});assert.equal(checkProjectManifest(p.manifest).ok,true);
 });
+test('a sprite file whose shapes Studio hasn\'t made yet loads with a warning and doesn\'t build',()=>{
+ const p=project();p.assets.shapes=[];p.assets.animations=[];
+ p.manifest.assets.shapes=[];p.manifest.assets.animations=[];
+ const checked=checkProject(p);
+ assert.equal(checked.ok,true,JSON.stringify(checked.diagnostics));
+ assert.deepEqual(checked.diagnostics.filter(d=>d.code==='project.build.include.sprites').map(d=>d.severity),['warning']);
+ const built=planAssetBuild(p);
+ assert.equal(built.ok,false);
+ assert.ok(codes(built).includes('build.assets.sprites.empty'));
+});
 test('Builder emits all descriptor types, item tables, constants and alternative-slot report',()=>{
  const p=project(), r=planAssetBuild(p);assert.equal(r.ok,true,JSON.stringify(r.diagnostics));const plan=r.value;
  assert.deepEqual(plan.assets.map(a=>a.label),['PAL_MAIN','CHR_PLAYER','BG_LEVEL1','OVL_HUD','SPR_PLAYER','SONG_THEME','SFX_JUMP']);

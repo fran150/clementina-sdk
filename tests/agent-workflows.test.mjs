@@ -61,7 +61,7 @@ test('debug workflow records a verified source stop and closes the owned session
             frame: {name: 'main.cbas:2', source: {path: breakpointPath, line: 2}}}),
           readMemory: async () => [42],
         },
-        launch: async () => ({}), close: async () => {closed++;},
+        launch: async () => ({}), romWarning: async () => undefined, close: async () => {closed++;},
       }}),
       createHttpEmulatorClient: () => ({video: async () => Array(68944).fill(0)}),
     });

@@ -10,25 +10,25 @@ jobs:
   integration:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           path: clementina-sdk
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: fran150/clementina-6502
           path: clementina-6502
           token: ${{ secrets.CLEMENTINA_COMPANION_TOKEN || github.token }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: fran150/clementina-video-client
           path: clementina-video-client
           token: ${{ secrets.CLEMENTINA_COMPANION_TOKEN || github.token }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: clementina-sdk/package-lock.json
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: '1.23'
       - name: Install build dependencies

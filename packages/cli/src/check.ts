@@ -19,8 +19,11 @@ export const DISPLAY = {width: 320, height: 200} as const;
 const DEFAULT_SETTLE_CYCLES = 3_000_000;
 const MAX_SETTLE_CYCLES = 10_000_000;
 
-/** `checks/smoke.json`: visible text before and after typing some input. */
-export interface SmokeCheck {settleCycles: number; beforeText: string; input: string; afterText: string}
+/**
+ * `checks/smoke.json`: visible text before and after typing some input.
+ * `beforeText` is optional, for a program whose first screen has no text.
+ */
+export interface SmokeCheck {settleCycles: number; beforeText?: string; input: string; afterText: string}
 /** One expectation of `checks/code.json`. */
 export interface MemoryCheck {address: number; bytes: number[]; phase?: 'before' | 'after'}
 /** `checks/code.json`: CPU memory expected after the program settles (and after the smoke input). */
@@ -89,11 +92,11 @@ export async function readSmokeCheck(root: string): Promise<SmokeCheck | undefin
   const value = await readCheck(root, 'checks/smoke.json');
   if (value === undefined) return undefined;
   if (!isRecord(value) || !isCycles(value.settleCycles)
-    || typeof value.beforeText !== 'string' || !value.beforeText
+    || (value.beforeText !== undefined && (typeof value.beforeText !== 'string' || !value.beforeText))
     || typeof value.afterText !== 'string' || !value.afterText
     || typeof value.input !== 'string' || !value.input || value.input.length > 64
     || [...value.input].some(char => char.charCodeAt(0) > 127)) {
-    return fail('check.smoke', 'checks/smoke.json needs settleCycles (1..10000000), beforeText, ASCII input (1..64 bytes), and afterText', 'checks/smoke.json');
+    return fail('check.smoke', 'checks/smoke.json needs settleCycles (1..10000000), ASCII input (1..64 bytes), afterText, and optionally beforeText', 'checks/smoke.json');
   }
   return value as unknown as SmokeCheck;
 }
@@ -216,7 +219,7 @@ export async function checkProject(directory: string, options: CheckOptions, dep
       checks: {
         ...(loadedPalette ? {loadedPalette} : {}),
         ...(smoke && after ? {
-          beforeText: {expected: smoke.beforeText, found: visible(before.overlayRows).includes(smoke.beforeText)},
+          ...(smoke.beforeText ? {beforeText: {expected: smoke.beforeText, found: visible(before.overlayRows).includes(smoke.beforeText)}} : {}),
           afterText: {expected: smoke.afterText, found: visible(after.overlayRows).includes(smoke.afterText)},
           videoChanged: before.videoSha256 !== after.videoSha256,
         } : {}),

@@ -274,6 +274,7 @@ test('real-time launches pass speed, open the video client, answer speed request
       session: {waitForStop: () => new Promise(() => {}), snapshot: async () => ({})},
       client: {speed: async () => speed, setSpeed: async mhz => { calls.push(['setSpeed', mhz]); return {...speed, targetMHz: mhz}; }},
       launch: async () => { calls.push('launch'); finishLaunch(); },
+      romWarning: async () => undefined,
       close: async () => { calls.push('close'); },
     }};
   };
@@ -310,12 +311,32 @@ test('non-real-time launches keep the automation emulator and open no video clie
   const launched = new Promise(resolve => { finishLaunch = resolve; });
   adapter.createSession = async (_program, given) => {
     options.push(given);
-    return {ok: true, value: {session: {waitForStop: () => new Promise(() => {})}, launch: async () => finishLaunch(), close: async () => {}}};
+    return {ok: true, value: {session: {waitForStop: () => new Promise(() => {})}, launch: async () => finishLaunch(), romWarning: async () => undefined, close: async () => {}}};
   };
   await adapter.launchRequest({command: 'launch', request_seq: 1, success: true}, {program: '/tmp/project', realtime: false});
   assert.deepEqual(options, [{}]);
   adapter.configurationDoneRequest({command: 'configurationDone', request_seq: 2, success: true});
   await launched;
   assert.deepEqual(spawned, []);
+  await adapter.disconnectRequest({command: 'disconnect', request_seq: 3, success: true});
+});
+
+test('a launch on another ROM than the BASIC debugger is for shows a warning', async () => {
+  const events = [];
+  const adapter = new ClementinaDebugAdapter();
+  adapter.sendResponse = () => {};
+  adapter.sendEvent = event => events.push(event);
+  let finishWarning;
+  const warned = new Promise(resolve => { finishWarning = resolve; });
+  adapter.createSession = async () => ({ok: true, value: {
+    session: {waitForStop: () => new Promise(() => {})}, launch: async () => {},
+    romWarning: async () => { finishWarning(); return 'The emulator runs ROM 9.0.0'; }, close: async () => {},
+  }});
+  await adapter.launchRequest({command: 'launch', request_seq: 1, success: true}, {program: '/tmp/project', realtime: false});
+  adapter.configurationDoneRequest({command: 'configurationDone', request_seq: 2, success: true});
+  await warned;
+  await new Promise(resolve => setImmediate(resolve));
+  const output = events.find(event => event.event === 'output');
+  assert.deepEqual([output?.body.category, output?.body.output], ['important', 'The emulator runs ROM 9.0.0\n']);
   await adapter.disconnectRequest({command: 'disconnect', request_seq: 3, success: true});
 });

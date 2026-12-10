@@ -43,7 +43,10 @@
     "currentLineAddress": 65,
     "variableTablePointerAddress": 53,
     "directModeLine": 65535,
-    "source": "current ROM kernel.lbl symbols NEWSTT2=$1EE9, CURLIN=$0041 and VARTAB=$0035 (ARYTAB follows at $0037)",
+    "romVersion": "0.1.0",
+    "romVersionAddress": 1102,
+    "source": "ROM 0.1.0 kernel.lbl symbols NEWSTT2=$1EE9, CURLIN=$0041 and VARTAB=$0035 (ARYTAB follows at $0037)",
+    "romCheck": "the addresses move with every ROM build, so they hold only for romVersion; debuggers read KERN_VERSION (romVersionAddress, $044E: major, minor, patch) after the ROM starts and warn when the machine runs another version",
     "behavior": "NEWSTT2 runs at every statement boundary, after the previous statement ran and before NEWSTT loads the next line, so CURLIN there is still the line that just ran. lineStartAddress ($1EE0, the TYA after NEWSTT stores CURLIN+1) runs only when a new numbered line starts (RUN, GOTO, GOSUB, falling through, a false IF), with CURLIN already that line and before its first statement; statements after a colon, and a RETURN to the middle of a line, do not pass it. Line breakpoints and line steps use lineStartAddress, filtered by the little-endian CURLIN value",
     "lineStartSource": "no ROM label: check-drift finds it as the instruction after NEWSTT's STA CURLIN+1, before NEWSTT2"
   },

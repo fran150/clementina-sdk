@@ -621,6 +621,9 @@ export function checkRom(report, specs, rom) {
   for (const [key, name] of [['extensionPrefix', 'TOKEN_EXT'], ['extension2Prefix', 'TOKEN_EXT2'], ['extensionFunctionPrefix', 'TOKEN_EXTFN']]) report.same('basic.json', `tokens.${key}`, t[key], () => rom.value(name, 'basic'), `token.s ${name}`);
   report.same('basic.json', 'tokens.special.MON', t.special.MON, () => rom.value('TOKEN_MON', 'basic'), 'token.s TOKEN_MON');
   for (const [key, name] of [['statementBoundaryAddress', 'NEWSTT2'], ['currentLineAddress', 'CURLIN'], ['variableTablePointerAddress', 'VARTAB']]) report.same('basic.json', `runtimeDebug.${key}`, basic.runtimeDebug[key], () => rom.value(name, 'basic'), `the ROM build (${name})`);
+  // The debugger reads KERN_VERSION and warns when it isn't the ROM these addresses come from.
+  report.same('basic.json', 'runtimeDebug.romVersion', basic.runtimeDebug.romVersion, () => ['MAJOR', 'MINOR', 'PATCH'].map(p => rom.value(`KERN_VERSION_${p}`, 'kernel')).join('.'), 'kernel.inc KERN_VERSION_*');
+  report.same('basic.json', 'runtimeDebug.romVersionAddress', basic.runtimeDebug.romVersionAddress, () => rom.value('KERN_VERSION', 'kernel'), 'kernel.inc KERN_VERSION');
   // The ROM has no label where NEWSTT starts a new line: it is the instruction
   // after the STA CURLIN+1 (85 42) between NEWSTT and NEWSTT2.
   report.same('basic.json', 'runtimeDebug.lineStartAddress', basic.runtimeDebug.lineStartAddress, () => {

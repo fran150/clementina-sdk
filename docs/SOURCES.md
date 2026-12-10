@@ -11,9 +11,12 @@ SDK (or `--mia DIR --rom DIR`) and cc65 on the path.
 
 `specs/source-manifest.json` records the MIA and ROM commits the check last found matching; only
 `npm run check:drift -- --record` writes them, and only when nothing differs. The `Spec drift`
-workflow runs the check against both repositories' `main` every Monday and on demand from the
-Actions tab. It reports and never blocks a pull request: a red run means a spec and its source
-disagree, and the fix goes in a normal PR together with a fresh `--record`.
+workflow runs the check on every push and pull request, against MIA's `main` and the ROM release
+the specs name (the `v<romVersion>` tag of `kernel-abi.json`'s `romVersion`), so a ROM change that
+isn't released yet doesn't fail it. Every Monday it checks the ROM's `main` instead, to show when
+the ROM has moved on. A release tag publishes nothing unless the check passes: the CLI binaries
+workflow runs it before attaching the files. A red run means a spec and its source disagree, and
+the fix goes in a normal change together with a fresh `--record`.
 
 ## Authority by concern
 

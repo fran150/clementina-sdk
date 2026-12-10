@@ -19,7 +19,10 @@ npm run release:check
 The gate checks schema freshness, specs, builds, tests, TypeScript, workspace
 dependency versions, that every package stays private, and each package's
 files: Studio's release packs the packages into its app with `npm pack`, so
-a package's `files` list must hold its entry points. The
+a package's `files` list must hold its entry points. Run `npm run check:drift`
+too, with `clementina-mia` and the ROM's release tag checked out next to the
+SDK: the [spec drift workflow](../.github/workflows/drift.yml) runs it on every
+push, and a release tag publishes nothing until it passes. The
 [emulator integration workflow](../.github/workflows/emulator-integration.yml)
 tests against the companion Go repositories. Its checkout needs access to those
 repositories; configure `CLEMENTINA_COMPANION_TOKEN` when the default GitHub
@@ -67,8 +70,14 @@ everything a release names already exists when it is published:
 2. **MIA, the emulator and the video client**, tagged in any order. MIA's and
    the emulator's release notes name the ROM version their `kernel.bin`
    carries.
-3. **The SDK**: the version bump, `npm run release:check`, and the CHANGELOG
-   section naming the companion versions it was tested with.
+3. **The SDK**: after a new ROM, `romVersion` in `specs/kernel-abi.json`
+   and `runtimeDebug` in `specs/basic.json` (mirrored in
+   `packages/basic/src/token-tables.ts`): the BASIC debugger's hook
+   addresses move with every ROM build, and it warns when the machine's
+   `KERN_VERSION` isn't `runtimeDebug.romVersion`. `npm run check:drift`
+   names every value that changed. Then the version bump,
+   `npm run release:check`, and the CHANGELOG section naming the companion
+   versions it was tested with.
 4. **Studio**: set `SDK_REF` in its `.github/workflows/release.yml` to the new
    SDK tag, then tag Studio.
 5. **The books**: the install chapter's versions and the `manifest.json` pins.

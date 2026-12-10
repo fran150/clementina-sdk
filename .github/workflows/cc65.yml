@@ -42,7 +42,7 @@ jobs:
           case "$GITHUB_REF" in refs/tags/cc65-v*) version="${GITHUB_REF_NAME#cc65-v}" ;; *) version="$CC65_VERSION" ;; esac
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "PACKAGE_NAME=cc65-$version-${{ matrix.target }}" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: cc65/cc65
           ref: V${{ env.VERSION }}
@@ -125,7 +125,7 @@ jobs:
           else
             tar -czf "$PACKAGE_NAME.tar.gz" "$PACKAGE_NAME"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: cc65-${{ matrix.target }}
           path: |
@@ -140,7 +140,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: cc65-*
           path: dist

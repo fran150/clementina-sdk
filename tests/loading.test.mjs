@@ -146,6 +146,8 @@ test('BASIC token tables stay synchronized with the developer spec', async () =>
   assert.equal(basicRuntimeDebug.currentLineAddress,spec.runtimeDebug.currentLineAddress);
   assert.equal(basicRuntimeDebug.variableTablePointerAddress,spec.runtimeDebug.variableTablePointerAddress);
   assert.equal(basicRuntimeDebug.directModeLine,spec.runtimeDebug.directModeLine);
+  assert.equal(basicRuntimeDebug.romVersion,spec.runtimeDebug.romVersion);
+  assert.equal(basicRuntimeDebug.romVersionAddress,spec.runtimeDebug.romVersionAddress);
 });
 
 test('BASIC tokenizer follows ROM table order and lexical modes', () => {

@@ -192,6 +192,8 @@ export class ClementinaDebugAdapter extends DebugSession {
     try {
       await runtime.launch();
       if (!this.stopping) {
+        const warning = await runtime.romWarning().catch(() => undefined);
+        if (warning) this.sendEvent(new OutputEvent(`${warning}\n`, 'important'));
         this.openVideoClient();
         this.pollForStop();
       }

@@ -26,7 +26,9 @@ export function checkProject(value: PortableProject): ValidationResult<PortableP
         const path = `/build/assets/include/${index}/id`;
         const list: ReadonlyArray<{id: string}> = a.value[includeKinds[entry.kind]] ?? [];
         if (!list.some(asset => asset.id === entry.id)) diagnostics.push(diagnostic('project.build.include.id', path, `Unknown ${includeNames[entry.kind]} ${entry.id}`));
-        else if (entry.kind === 'sprites' && !a.value.shapes.some(shape => shape.tilesetId === entry.id)) diagnostics.push(diagnostic('project.build.include.sprites', path, `No shape uses tileset ${entry.id}, so it has no sprite file`));
+        // Only a warning: Studio makes a sprite drawing's shapes when it packs, so a
+        // project that names their sprite file opens before they exist. The build fails.
+        else if (entry.kind === 'sprites' && !a.value.shapes.some(shape => shape.tilesetId === entry.id)) diagnostics.push({...diagnostic('project.build.include.sprites', path, `No shape uses tileset ${entry.id} yet, so its sprite file would be empty: pack its sprite drawings in Studio or add shapes`), severity: 'warning'});
       });
     }
     const destinations = [...sources, ...assetKinds.flatMap(kind => assetPaths(m.value, kind))];

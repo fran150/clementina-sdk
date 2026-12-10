@@ -193,6 +193,16 @@ test('check runs smoke and code checks through an owned emulator and reports fai
  assert.equal(failed.exitCode,1);assert.equal(closed,2);
  assert.deepEqual(failed.diagnostics.map(d=>d.code),['check.memory']);
  assert.match(failed.diagnostics[0].message,/\$0200 \(before\): expected 2A, found 29/);
+ // A first screen with no text: beforeText is optional.
+ const smoke=JSON.parse(await readFile(join(root,'checks/smoke.json'),'utf8'));delete smoke.beforeText;
+ await writeFile(join(root,'checks/smoke.json'),JSON.stringify(smoke));
+ typed='';memory=[42];
+ const noBefore=await executeCommand(['check',root,'--emulator','/tools/automation'],dir,dependencies);
+ assert.equal(noBefore.ok,true,JSON.stringify(noBefore.diagnostics));
+ const noBeforeReport=JSON.parse(await readFile(join(root,'build/inspection/report.json'),'utf8'));
+ assert.deepEqual(['beforeText' in noBeforeReport.checks,noBeforeReport.checks.afterText.found],[false,true]);
+ await writeFile(join(root,'checks/smoke.json'),JSON.stringify({...smoke,beforeText:''}));
+ assert.deepEqual((await executeCommand(['check',root],dir,dependencies)).diagnostics.map(d=>d.code),['check.smoke']);
  await writeFile(join(root,'checks/smoke.json'),'{"settleCycles":0}');
  const bad=await executeCommand(['check',root],dir,dependencies);
  assert.deepEqual([bad.exitCode,bad.diagnostics[0].code],[1,'check.smoke']);
@@ -227,7 +237,7 @@ test('debug stops at a source line and reports memory given in hex',async()=>{
     waitForStop:async()=>({state:{stopReason:'breakpoint',pc:0xC123},frame:{name:'main.cbas:20'}}),
     readMemory:async(address,count)=>{read=[address,count];return [42,null];},
    },
-   launch:async()=>({}),close:async()=>{closed++;},
+   launch:async()=>({}),romWarning:async()=>undefined,close:async()=>{closed++;},
   }};},
   createHttpEmulatorClient:()=>({video:async()=>Array(68944).fill(0)}),
  };
@@ -243,6 +253,12 @@ test('debug stops at a source line and reports memory given in hex',async()=>{
   const missing=await executeCommand(['debug',root,'--line','99'],dir,dependencies);
   assert.deepEqual([missing.exitCode,missing.diagnostics[0].code,missing.diagnostics[0].message],[1,'debug.breakpoint','no code on line 99']);
   assert.equal(closed,2);
+  // A breakpoint that never stops on another ROM says why.
+  const otherRom={...dependencies,createProjectDebugSession:async(...args)=>{const created=await dependencies.createProjectDebugSession(...args);return {...created,value:{...created.value,
+   romWarning:async()=>'The emulator runs ROM 9.0.0',session:{...created.value.session,waitForStop:async()=>{throw new Error('Timed out waiting for emulator to stop');}}}};}};
+  const timedOut=await executeCommand(['debug',root,'--line','20'],dir,otherRom);
+  assert.deepEqual([timedOut.exitCode,timedOut.diagnostics[0].code,timedOut.diagnostics[0].message],[1,'debug.rom','Timed out waiting for emulator to stop. The emulator runs ROM 9.0.0']);
+  assert.equal(closed,3);
  }finally{if(env!==undefined)process.env.CLEMENTINA_EMULATOR=env;if(home!==undefined)process.env.CLEMENTINA_HOME=home;else delete process.env.CLEMENTINA_HOME;}
 });
 

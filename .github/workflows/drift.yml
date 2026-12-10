@@ -1,11 +1,21 @@
 name: Spec drift
 
-# Compares specs/ with MIA's and the ROM's main branches. It only reports: a red run means a spec
-# and its source disagree, and the fix (plus `npm run check:drift -- --record`) goes in a normal PR.
+# Compares specs/ with MIA's main branch and the ROM. A push is checked against
+# the ROM release the specs name (clementina-rom tag v<kernel-abi.json
+# romVersion>), so a ROM change that isn't released yet doesn't fail it; the
+# weekly run checks the ROM's main branch, to show when the ROM has moved on.
+# A release tag is checked by the CLI binaries workflow, which calls this one
+# and publishes nothing unless it passes. A red run means a spec and its
+# source disagree; the fix (plus `npm run check:drift -- --record`) goes in a
+# normal change.
 on:
+  push:
+    branches: ['**']
+  pull_request:
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -14,23 +24,32 @@ jobs:
   drift:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           path: clementina-sdk
-      - uses: actions/checkout@v4
+      - name: Pick the ROM to compare with
+        id: rom
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=v$(node -p "require('./clementina-sdk/specs/kernel-abi.json').romVersion")" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v6
         with:
           repository: fran150/clementina-mia
           path: clementina-mia
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: fran150/clementina-rom
+          ref: ${{ steps.rom.outputs.ref }}
           path: clementina-rom
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - name: Install ca65 toolchain
         run: sudo apt-get update && sudo apt-get install -y cc65
-      - name: Compare specs with MIA and ROM main
+      - name: Compare specs with MIA main and ROM ${{ steps.rom.outputs.ref }}
         working-directory: clementina-sdk
         run: |
           set +e

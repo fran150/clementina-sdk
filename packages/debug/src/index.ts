@@ -22,6 +22,7 @@ export * from './project.js';
 export * from './disassembly.js';
 export * from './assembly-evaluate.js';
 export * from './bank-stops.js';
+export * from './rom-version.js';
 
 export const CLEMENTINA_CPU_THREAD_ID = 1;
 export const CLEMENTINA_CPU_FRAME_ID = 1;

@@ -47,6 +47,8 @@ export function encodeIncludedAsset(project: PortableProject, entry: ProjectAsse
         const shapes = assets.shapes.filter(shape => shape.tilesetId === tileset.id);
         const shapeIds = new Set(shapes.map(shape => shape.id));
         const animations = assets.animations.filter(animation => animation.frames.length > 0 && shapeIds.has(animation.frames[0].shapeId));
+        if (!shapes.length) return result(undefined, [diagnostic('build.assets.sprites.empty', path,
+          `No shape uses ${tileset.name}, so it has no sprite file: pack its sprite drawings in Studio or add shapes`)]);
         if (shapes.length + animations.length > 255) return result(undefined, [diagnostic('build.assets.sprites.items', path,
           `${tileset.name}'s sprite file has ${shapes.length + animations.length} shapes and animations; at most 255 fit`)]);
         const file = encodeSpriteFile(shapes, animations);

@@ -56,7 +56,8 @@ generated from `templates/starter/` by `npm run generate:templates`.
 
 `check [directory]` validates and builds the project, runs it in an owned
 headless emulator like `run`, and tests its `checks/smoke.json` (overlay text
-before and after typed input, and that the video changed) and
+before typed input, unless it names none, and after it, and that the video
+changed) and
 `checks/code.json` (CPU memory bytes); the formats are in the
 [code workflow](../agents/workflows/code-game.md). It also checks that a built
 palette config reached MIA palette memory. It writes

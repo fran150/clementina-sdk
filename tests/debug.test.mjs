@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EmulatorClient} from '../packages/emulator-client/dist/index.js';
-import {ClementinaBasicDebugSession, ClementinaDebugSession, CLEMENTINA_CPU_FRAME_ID, CLEMENTINA_CPU_THREAD_ID, decodeInstructions} from '../packages/debug/dist/index.js';
+import {ClementinaBasicDebugSession, ClementinaDebugSession, CLEMENTINA_CPU_FRAME_ID, CLEMENTINA_CPU_THREAD_ID, decodeInstructions, readRomVersion, romVersionWarning} from '../packages/debug/dist/index.js';
 import {createProjectDebugSession} from '../packages/debug/dist/node.js';
 import {basicRuntimeDebug} from '../packages/basic/dist/index.js';
 
@@ -361,10 +361,25 @@ test('Node debug composition builds and prepares breakpoints before launching th
  assert.deepEqual(requests.map(request=>request.method),['breakpoints','addBreakpoint']);
  assert.equal((await created.value.launch({bootCycles:1,inputCycles:1})).running,true);
  assert.deepEqual(requests.map(request=>request.method),['breakpoints','addBreakpoint','reset','step','input','step','input','run']);
+ // Assembly debugging doesn't use the BASIC hooks, so the ROM isn't checked.
+ assert.equal(await created.value.romWarning(),undefined);
+ assert.equal(requests.at(-1).method,'run');
  await created.value.close();
  await created.value.close();
  assert.equal(closed,1);
  assert.equal(active.length,0);
+});
+
+test('the debugger reads KERN_VERSION and warns about another ROM than its BASIC hooks are for',async()=>{
+ const reads=[];
+ assert.equal(await readRomVersion({readMemory:async(address,count)=>{reads.push([address,count]);return [0,1,0];}}),'0.1.0');
+ assert.deepEqual(reads,[[0x044e,3]]);
+ assert.equal(basicRuntimeDebug.romVersionAddress,0x044e);
+ assert.equal(await readRomVersion({readMemory:async()=>[0,null,0]}),undefined);
+ assert.equal(romVersionWarning(basicRuntimeDebug.romVersion),undefined);
+ assert.match(romVersionWarning('0.0.0'),/older than 0\.1\.0/);
+ assert.match(romVersionWarning('99.0.0'),/runs ROM 99\.0\.0.*Update the SDK to one made for ROM 99\.0\.0/);
+ assert.match(romVersionWarning(undefined),/can't be read/);
 });
 
 test('Node debug composition reports build and emulator startup diagnostics',async()=>{
@@ -376,9 +391,11 @@ test('Node debug composition reports build and emulator startup diagnostics',asy
  const basicCreated=await createProjectDebugSession('/project',{}, {
   build:async()=>({ok:true,value:basicBuild,diagnostics:[]}),
   readBasicSource:async()=>({path:'/project/main.cbas',text:'10 END\n'}),
-  startProcess:async()=>({endpoint:'http://127.0.0.1:1234/v1',client:new EmulatorClient(async request=>({version:1,ok:true,result:request.method==='breakpoints'?[]:machineState()})),pid:1,exited:Promise.resolve({code:0,signal:null}),close:async()=>({code:0,signal:null})}),
+  // A ROM before 0.1.0: $044E is DIR's empty name buffer.
+  startProcess:async()=>({endpoint:'http://127.0.0.1:1234/v1',client:new EmulatorClient(async request=>({version:1,ok:true,result:request.method==='breakpoints'?[]:request.method==='readMemory'?[0,0,0]:machineState()})),pid:1,exited:Promise.resolve({code:0,signal:null}),close:async()=>({code:0,signal:null})}),
  });
  assert.equal(basicCreated.ok,true);
+ assert.match(await basicCreated.value.romWarning(),/older than 0\.1\.0.*clementina install emulator --force/);
  await basicCreated.value.close();
 
  const minimal={kind:'assembly',sdRoot:'.',diagnostics:[],assembly:{loadStep:{},debug:{files:[],lines:[],segments:[],spans:[]}},loadPlan:{},bootstrapSource:'',files:[]};

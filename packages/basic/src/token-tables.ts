@@ -31,6 +31,10 @@ export const basicRuntimeDebug = {
   /** VARTAB, followed by ARYTAB: the simple-variable table's bounds. */
   variableTablePointerAddress: 0x0035,
   directModeLine: 0xffff,
+  /** The ROM these addresses come from; they move with every ROM build. */
+  romVersion: '0.1.0',
+  /** KERN_VERSION: the major, minor and patch numbers of the ROM a machine runs. */
+  romVersionAddress: 0x044e,
 } as const;
 export const DATA_TOKEN = 0x83;
 export const REM_TOKEN = 0x8e;

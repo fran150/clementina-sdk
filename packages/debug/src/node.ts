@@ -13,7 +13,7 @@ import {
 } from '@clementina/emulator-client/node';
 import {resolveProjectPath} from '@clementina/project/node';
 export {DEFAULT_VIDEO_CLIENT_EXECUTABLE, findInstalledTool} from '@clementina/emulator-client/node';
-import {ClementinaBasicDebugSession, ClementinaDebugSession, ClementinaProjectDebugSession} from './index.js';
+import {ClementinaBasicDebugSession, ClementinaDebugSession, ClementinaProjectDebugSession, readRomVersion, romVersionWarning} from './index.js';
 
 export interface ProjectDebugOptions extends Omit<EmulatorProcessOptions, 'sdRoot'> {
   threadName?: string;
@@ -35,6 +35,12 @@ export interface ProjectDebugRuntime {
   bankSwitchStops: BankBreakpoint[];
   /** Reset, enter the generated BASIC bootstrap, and begin project execution. */
   launch(options?: LaunchLoadPlanOptions): Promise<ExecutionState>;
+  /**
+   * After launch: a warning when the machine's ROM isn't the one the BASIC
+   * debugger's hooks are for, or undefined. A project without BASIC never
+   * gets one, since assembly debugging doesn't use those hooks.
+   */
+  romWarning(): Promise<string | undefined>;
   /** Release owned breakpoints and stop the emulator process once. */
   close(): Promise<EmulatorProcessExit>;
 }
@@ -117,6 +123,7 @@ export async function createProjectDebugSession(
         for (const stop of stops) await process.client.addBankBreakpoint(stop.address, stop.bank);
         return session.launch(build.value.loadPlan, launchOptions);
       },
+      romWarning: async () => build.value.basic ? romVersionWarning(await readRomVersion(process.client)) : undefined,
       /** Share one cleanup promise across repeated close calls. */
       close: () => closing ??= (async () => {
         await session.dispose().catch(() => undefined);
