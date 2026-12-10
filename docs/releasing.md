@@ -17,8 +17,9 @@ npm run release:check
 ```
 
 The gate checks schema freshness, specs, builds, tests, TypeScript, workspace
-dependency versions, that every package stays private, and the files the
-extension packages. The
+dependency versions, that every package stays private, and each package's
+files: Studio's release packs the packages into its app with `npm pack`, so
+a package's `files` list must hold its entry points. The
 [emulator integration workflow](../.github/workflows/emulator-integration.yml)
 tests against the companion Go repositories. Its checkout needs access to those
 repositories; configure `CLEMENTINA_COMPANION_TOKEN` when the default GitHub

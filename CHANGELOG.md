@@ -1,8 +1,12 @@
 # Changelog
 
+## 0.3.0-alpha.7
+
+Seventh alpha. Studio's release packs the SDK packages into its app with `npm pack`, so each package's `files` list, which 0.3.0-alpha.6 dropped along with npm publication, is back; without it the packages lost their `dist` folders and Studio's release could not build. `npm run check:packages` requires the lists again, and that every package stays private. Tested with clementina-6502 v0.4.0-alpha.3, clementina-mia v0.1.0-alpha.3, clementina-video-client v0.1.0-alpha.3, clementina-studio v0.1.0-alpha.3 and cc65 2.19 (`cc65-v2.19`).
+
 ## 0.3.0-alpha.6
 
-Sixth alpha. ROM 0.1.0 and its version record, BASIC breakpoints that hit on that ROM, drawings behind every example's art, no compositions in tilesets, and no npm packages. BASIC line breakpoints need MIA firmware v0.1.0-alpha.3 or emulator v0.4.0-alpha.3, which carry ROM 0.1.0. Tested with clementina-6502 v0.4.0-alpha.3, clementina-mia v0.1.0-alpha.3, clementina-video-client v0.1.0-alpha.3, clementina-studio v0.1.0-alpha.3 and cc65 2.19 (`cc65-v2.19`).
+Sixth alpha. ROM 0.1.0 and its version record, BASIC breakpoints that hit on that ROM, drawings behind every example's art, no compositions in tilesets, and no npm packages. BASIC line breakpoints need MIA firmware v0.1.0-alpha.3 or emulator v0.4.0-alpha.3, which carry ROM 0.1.0. Tested with clementina-6502 v0.4.0-alpha.3, clementina-mia v0.1.0-alpha.3, clementina-video-client v0.1.0-alpha.3 and cc65 2.19 (`cc65-v2.19`).
 
 - The ROM has a version: `KERN_VERSION` (`$044E`), three bytes after the kernel jump table, holds its major, minor and patch numbers. `specs/kernel-abi.json` lists it as a data entry and records `romVersion` (0.1.0), the ROM the specs were checked against; `clementina.inc` defines `KERN_VERSION`, and the drift check compares both with the ROM build.
 - BASIC line breakpoints and statement steps follow the ROM's moved interpreter: `NEWSTT2` is `$1EE9` and the line start `$1EE0`. The `$1EE4` and `$1EDB` of 0.3.0-alpha.5 were two bytes off the ROM in MIA 0.1.0-alpha.2 and the emulator 0.4.0-alpha.2, so BASIC breakpoints missed there.
