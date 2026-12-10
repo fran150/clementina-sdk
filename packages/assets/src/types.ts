@@ -20,14 +20,6 @@ export interface PaletteConfigAsset {
   banks: Array<string | null>;
 }
 
-export interface TilesetComposition {
-  name: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 /** One CHR bank plus portable authoring metadata. */
 export interface TilesetAsset {
   format: 'clementina-tileset';
@@ -36,7 +28,7 @@ export interface TilesetAsset {
   name: string;
   bpp: TilesetBpp;
   chr: number[];
-  authoring: {tilePaletteBanks: number[]; compositions: TilesetComposition[]};
+  authoring: {tilePaletteBanks: number[]};
 }
 
 /** One 8×8 hardware sprite positioned relative to a shape origin. */

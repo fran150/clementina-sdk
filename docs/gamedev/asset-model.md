@@ -26,7 +26,6 @@ the CHR bytes.
 
 `authoring.tilePaletteBanks` preserves the palette bank each tile was drawn against.
 It is not CHR runtime data, but it is portable because another editor/agent needs it.
-Compositions are also portable authoring metadata.
 
 ## Shape
 

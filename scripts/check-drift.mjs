@@ -578,6 +578,12 @@ export function checkRom(report, specs, rom) {
   table(report, 'kernel-abi.json', abi.entries, e => e.symbol, e => e.address, kern, name => rom.value(name, 'kernel'), 'kernel.inc');
   // A BAS_* entry is a JMP to the BASIC routine its target names.
   for (const c of abi.consoleControlCodes) report.same('kernel-abi.json', `consoleControlCodes ${c.symbol}`, c.code, () => rom.value(c.symbol, 'kernel'), 'kernel.inc');
+  report.same('kernel-abi.json', 'romVersion', abi.romVersion, () => ['MAJOR', 'MINOR', 'PATCH'].map(p => rom.value(`KERN_VERSION_${p}`, 'kernel')).join('.'), 'kernel.inc KERN_VERSION_*');
+  for (const e of abi.entries.filter(e => e.data)) report.same('kernel-abi.json', `${e.symbol} bytes`, abi.romVersion, () => {
+    const seg = rom.segments.find(s => e.address >= s.start && e.address + 3 <= s.start + s.size);
+    if (!seg) throw Error(`no output segment holds ${e.hex}`);
+    return [...rom.bin.subarray(seg.offset + e.address - seg.start, seg.offset + e.address - seg.start + 3)].join('.');
+  }, 'the ROM build');
   for (const e of abi.entries.filter(e => e.target)) report.same('kernel-abi.json', `${e.symbol} target`, e.target, () => {
     const to = jmpOperand(rom.bin, rom.segments, e.address);
     return rom.find(e.target, 'basic')?.value === to ? e.target : `$${to.toString(16).toUpperCase()}`;

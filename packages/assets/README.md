@@ -7,7 +7,8 @@ Portable assets belong in files listed by a project's `clementina.yaml` manifest
 ## Requirements
 
 - Node.js 20 or newer, or a browser bundler that supports ES modules.
-- `@clementina/core` is installed with this package.
+- `@clementina/core` from the same SDK workspace; the package is not published
+  to npm.
 - Asset JSON follows the version 1 formats in [`specs/schema`](../../specs/schema/). A tileset is one 6,144-byte CHR bank; a palette has eight RGB565 colors.
 
 ## Use

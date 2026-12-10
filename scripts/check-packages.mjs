@@ -26,16 +26,17 @@ try {
   for (const {directory, manifest} of packages) {
     if (!manifest.name || !manifest.version) errors.push(`${directory}: missing name or version`);
     if (manifest.license !== 'GPL-3.0-only') errors.push(`${directory}: license must match the repository GPLv3 license`);
-    if (directory !== 'vscode-extension' && (manifest.private === true || manifest.publishConfig?.access !== 'public')) {
-      errors.push(`${directory}: SDK npm package is not configured for public publication`);
-    }
+    // The SDK ships as the release's executables and .vsix, never on npm.
+    if (manifest.private !== true) errors.push(`${directory}: SDK packages are not published to npm; mark it private`);
     const packageLicense = await readFile(join(workspaceRoot, directory, 'LICENSE'));
     if (!packageLicense.equals(license)) errors.push(`${directory}: LICENSE differs from the repository copy`);
-    if (!Array.isArray(manifest.files) || manifest.files.length === 0) errors.push(`${directory}: missing files allowlist`);
     for (const [dependency, version] of Object.entries({...manifest.dependencies, ...manifest.devDependencies})) {
       if (dependency.startsWith('@clementina/') && !byName.has(dependency)) errors.push(`${directory}: unknown workspace dependency ${dependency}`);
       if (dependency.startsWith('@clementina/') && version !== manifest.version) errors.push(`${directory}: ${dependency} version ${version} differs from ${manifest.version}`);
     }
+    if (directory !== 'vscode-extension') continue;
+    // The extension's files allowlist is what goes into the .vsix.
+    if (!Array.isArray(manifest.files) || manifest.files.length === 0) errors.push(`${directory}: missing files allowlist`);
     const output = execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
       ['pack', '--dry-run', '--json', '--ignore-scripts', '--workspace', manifest.name], {
         cwd: root, encoding: 'utf8', env: {...process.env, npm_config_cache: cache},
@@ -45,18 +46,13 @@ try {
     const entrypoints = [manifest.main, manifest.types, ...targets(manifest.exports), ...Object.values(manifest.bin ?? {})]
       .filter(Boolean).map(path => path.replace(/^\.\//u, ''));
     for (const entrypoint of entrypoints) {
-      if (!files.has(entrypoint)) errors.push(`${directory}: ${entrypoint} is absent from the npm package`);
+      if (!files.has(entrypoint)) errors.push(`${directory}: ${entrypoint} is absent from the package`);
     }
-    if (!files.has('package.json')) errors.push(`${directory}: package.json is absent from the npm package`);
     for (const file of files) {
-      if (file.endsWith('.tsbuildinfo')) errors.push(`${directory}: build cache ${file} is included in the npm package`);
+      if (file.endsWith('.tsbuildinfo')) errors.push(`${directory}: build cache ${file} is included in the package`);
     }
-    if (!files.has('LICENSE')) errors.push(`${directory}: LICENSE is absent from the npm package`);
-    if (directory === 'lib' && !files.has('asm/clementina-lib.inc')) errors.push(`${directory}: Clementina library assembly sources are absent`);
-    if (directory === 'vscode-extension') {
-      for (const path of ['language-configuration.json', 'asm-language-configuration.json', 'syntaxes/clementina-basic.tmLanguage.json', 'syntaxes/clementina-asm.tmLanguage.json']) {
-        if (!files.has(path)) errors.push(`${directory}: ${path} is absent`);
-      }
+    for (const path of ['LICENSE', 'language-configuration.json', 'asm-language-configuration.json', 'syntaxes/clementina-basic.tmLanguage.json', 'syntaxes/clementina-asm.tmLanguage.json']) {
+      if (!files.has(path)) errors.push(`${directory}: ${path} is absent`);
     }
     console.log(`${manifest.name}: ${files.size} packaged files`);
   }
@@ -67,4 +63,4 @@ try {
 if (errors.length) {
   for (const error of errors) console.error(error);
   process.exitCode = 1;
-} else console.log('Package contents and workspace versions: OK');
+} else console.log('Packages private, extension contents and workspace versions: OK');

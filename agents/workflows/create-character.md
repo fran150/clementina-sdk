@@ -22,7 +22,7 @@ Read `docs/architecture/video.md`,
 {
   "format": "clementina-character-check",
   "version": 1,
-  "animationId": "animation:Player_Idle",
+  "animationId": "animation:drawn-drawing-player-Player_Idle",
   "frameIndex": 0,
   "oamStart": 0,
   "originX": 40,

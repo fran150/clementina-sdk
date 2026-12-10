@@ -1,0 +1,22 @@
+{
+  "format": "clementina-shape",
+  "version": 1,
+  "id": "shape:drawn-drawing-player-1",
+  "name": "player_1",
+  "tilesetId": "tileset:player",
+  "sprites": [
+    {
+      "tile": 1,
+      "x": -4,
+      "y": -8,
+      "paletteBank": 2,
+      "flipX": false,
+      "flipY": false
+    }
+  ],
+  "canvasPixelWidth": 8,
+  "canvasPixelHeight": 8,
+  "originAnchor": "custom",
+  "originX": 4,
+  "originY": 8
+}

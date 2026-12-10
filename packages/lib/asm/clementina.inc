@@ -36,6 +36,9 @@ BAS_PTRGET        = $0445
 BAS_ERROR         = $0448
 BAS_LINPRT        = $044B
 
+; ROM version, kernel-abi.json: LDA these bytes, never JSR
+KERN_VERSION      = $044E     ; major, minor, patch
+
 ; Zero page free for programs, cpu-memory-map.json
 ZP_FREE_START     = $98
 ZP_FREE_END       = $DF       ; last free byte

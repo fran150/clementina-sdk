@@ -1,8 +1,9 @@
 # Kernel fixed-address ABI
 
 The stable jump table starts at `$0400`, the first byte of the loaded image.
-Every entry is a 3-byte `JMP`. New entries are appended at the end, so an
-existing address never changes. `npm run check:drift` compares the table with
+Every entry is a 3-byte `JMP`, except `KERN_VERSION`, which holds the ROM's
+version. New entries are appended at the end, so an existing address never
+changes. `npm run check:drift` compares the table with
 the ROM build, including the BASIC routine each `BAS_*` entry jumps to.
 
 | Address | Symbol |
@@ -33,6 +34,13 @@ the ROM build, including the BASIC routine each `BAS_*` entry jumps to.
 | `$0445` | `BAS_PTRGET` |
 | `$0448` | `BAS_ERROR` |
 | `$044B` | `BAS_LINPRT` |
+| `$044E` | `KERN_VERSION` |
+
+`KERN_VERSION` is three bytes of data, not a call: the version of the ROM the
+machine runs, major, minor and patch. A program reads them (`PEEK($44E)` from
+BASIC); it never `JSR`s there. `romVersion` in `specs/kernel-abi.json` is the
+ROM the specs were checked against, and the ROM repository tags each version
+`v<major>.<minor>.<patch>`.
 
 The `BAS_*` entries jump into BASIC, for machine code that BASIC calls with
 `SYS` or `USR`: they read arguments written after `SYS`'s address

@@ -1,11 +1,11 @@
 {
   "format": "clementina-animation",
   "version": 1,
-  "id": "animation:player_idle",
+  "id": "animation:drawn-drawing-player-Player_Idle",
   "name": "Player_Idle",
   "frames": [
     {
-      "shapeId": "shape:player_idle",
+      "shapeId": "shape:drawn-drawing-player-1",
       "ticks": 8
     }
   ]

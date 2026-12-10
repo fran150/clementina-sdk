@@ -17,9 +17,9 @@ irm https://raw.githubusercontent.com/fran150/clementina-sdk/main/install.ps1 | 
 ```
 
 See [shared packages](docs/shared-packages.md) for APIs and versioning.
-The `@clementina/*` packages are configured for public npm distribution under
-[GPLv3](LICENSE); the VS Code extension is distributed separately.
-See [releasing](docs/releasing.md) for package and CI gates, and
+The SDK is released under [GPLv3](LICENSE) as standalone executables and a
+VS Code extension on GitHub; its `@clementina/*` packages are not published
+to npm. See [releasing](docs/releasing.md) for the release and CI gates, and
 [dev installs](docs/dev-install.md) for running local builds in place of the
 installed tools.
 

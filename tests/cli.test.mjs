@@ -13,7 +13,7 @@ test('CLI commands validate the example through shared APIs',async()=>{
  for(const args of [
   ['project','validate','examples/minimal-game'],
   ['asset','validate','examples/minimal-game/assets/palettes/main.palette.json'],
-  ['sprite','validate','examples/minimal-game/assets/shapes/player_idle.shape.json'],
+  ['sprite','validate','examples/minimal-game/assets/shapes/player_1.shape.json'],
   ['animation','validate','examples/minimal-game/assets/animations/player_idle.animation.json'],
   ['doctor'],
  ]){const r=run(...args,'--json');assert.equal(r.status,0,r.stderr);assert.equal(JSON.parse(r.stdout).ok,true);}
@@ -82,7 +82,7 @@ test('build and run compose a BASIC project through the same parts contract',asy
  await ran.session.emulator.close();
 });
 test('wrong asset kind is rejected and help documents reference scope',async()=>{
- assert.equal((await executeCommand(['animation','validate','examples/minimal-game/assets/shapes/player_idle.shape.json'])).exitCode,1);
+ assert.equal((await executeCommand(['animation','validate','examples/minimal-game/assets/shapes/player_1.shape.json'])).exitCode,1);
  const output=[];assert.equal(await runCli(['--help'],{stdout:t=>output.push(t),stderr:t=>assert.fail(t)}),0);
  assert.match(output.join(''),/project validate for references/);
 });

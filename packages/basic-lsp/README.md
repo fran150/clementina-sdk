@@ -15,8 +15,9 @@ the ROM tokenizer, parser, token tables, and source limits.
   accepts line numbers from 0 through 63999 and at most 80 input characters
   per source line.
 
-Install with `npm install @clementina/basic-lsp`. Launch the server from your
-editor with `clementina-basic-lsp` (or `npx clementina-basic-lsp`). The server
+The `clementina` VS Code extension bundles it. In an SDK checkout, after
+`npm ci && npm run build`, launch it from your editor with
+`npx clementina-basic-lsp`. The server
 uses stdin and stdout for JSON-RPC; it does not require a `--stdio` flag.
 
 ## Library example

@@ -1,22 +1,22 @@
 {
   "format": "clementina-shape",
   "version": 1,
-  "id": "shape:player_idle",
-  "name": "Player_Idle",
+  "id": "shape:drawn-drawing-player-1",
+  "name": "player_1",
   "tilesetId": "tileset:player",
   "sprites": [
     {
-      "tile": 0,
+      "tile": 1,
       "x": -4,
       "y": -8,
-      "paletteBank": 2,
+      "paletteBank": 0,
       "flipX": false,
       "flipY": false
     }
   ],
   "canvasPixelWidth": 8,
   "canvasPixelHeight": 8,
-  "originAnchor": "bottom-center",
+  "originAnchor": "custom",
   "originX": 4,
   "originY": 8
 }

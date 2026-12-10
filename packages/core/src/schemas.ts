@@ -138,8 +138,7 @@ export const schemas = {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "tilePaletteBanks",
-          "compositions"
+          "tilePaletteBanks"
         ],
         "properties": {
           "tilePaletteBanks": {
@@ -150,47 +149,6 @@ export const schemas = {
               "type": "integer",
               "minimum": 0,
               "maximum": 15
-            }
-          },
-          "compositions": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "name",
-                "x",
-                "y",
-                "width",
-                "height"
-              ],
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 64
-                },
-                "x": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 15
-                },
-                "y": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 15
-                },
-                "width": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 16
-                },
-                "height": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 16
-                }
-              }
             }
           }
         }

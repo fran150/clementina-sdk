@@ -1,10 +1,10 @@
 {
   "name": "@clementina/lib",
-  "version": "0.3.0-alpha.5",
+  "version": "0.3.0-alpha.6",
   "repository": {"type": "git", "url": "git+https://github.com/fran150/clementina-sdk.git", "directory": "packages/lib"},
   "engines": {"node": ">=20"},
   "license": "GPL-3.0-only",
-  "publishConfig": {"access": "public"},
+  "private": true,
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -17,7 +17,6 @@
     "@types/node": "^26.6.2",
     "typescript": "^5.8.0"
   },
-  "files": ["dist", "!dist/.tsbuildinfo", "asm"],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

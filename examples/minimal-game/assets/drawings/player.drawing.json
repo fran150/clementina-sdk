@@ -1,0 +1,40 @@
+{
+  "format": "clementina-studio-drawing",
+  "version": 1,
+  "id": "drawing-player",
+  "name": "player",
+  "width": 8,
+  "height": 8,
+  "gridX": 0,
+  "gridY": 0,
+  "tileset": "tileset:player",
+  "sprite": {
+    "originX": 4,
+    "originY": 8,
+    "hitboxes": [],
+    "animations": [
+      {
+        "name": "Player_Idle",
+        "frames": "1",
+        "ticks": 8
+      }
+    ]
+  },
+  "frames": [
+    {
+      "rows": [
+        "0000010101010000",
+        "0001000000000100",
+        "0001000000000100",
+        "0001000000000100",
+        "0001000000000100",
+        "0001000000000100",
+        "0001000000000100",
+        "0000010101010000"
+      ],
+      "tiles": [
+        "0,0:1"
+      ]
+    }
+  ]
+}

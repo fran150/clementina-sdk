@@ -91,9 +91,7 @@ export function validateStudioTilesets(tilesets:Tileset[]):void {
   if(![1,3].includes(t.bpp))throw Error('A tileset is 1bpp or 3bpp');
   // tilePaletteBanks are absolute palette bank numbers, meaningful under
   // whichever config is loaded, so 0-15 is the whole constraint.
-  if(!integers(t.chr,BANK_BYTES,255)||!integers(t.tilePaletteBanks,TILES_PER_BANK,PALETTE_BANKS-1)||!Array.isArray(t.compositions))throw Error('Invalid tileset data');
-  const cn=new Set<string>();
-  for(const c of t.compositions){if(!c||typeof c.name!=='string'||!c.name.trim()||cn.has(c.name)||!range(c.x,0,15)||!range(c.y,0,15)||!range(c.width,1,16-c.x)||!range(c.height,1,16-c.y))throw Error('Invalid composition');cn.add(c.name);}
+  if(!integers(t.chr,BANK_BYTES,255)||!integers(t.tilePaletteBanks,TILES_PER_BANK,PALETTE_BANKS-1))throw Error('Invalid tileset data');
  }
 }
 

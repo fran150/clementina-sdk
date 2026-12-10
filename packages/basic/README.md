@@ -7,15 +7,15 @@ and [`specs/schema/load-plan.schema.json`](../../specs/schema/load-plan.schema.j
 ## Requirements
 
 - Node.js 20 or newer.
-- `@clementina/core` 0.3.0-alpha.5, installed with this package.
+- `@clementina/core` from the same SDK workspace.
 - Numbered source using printable 7-bit ASCII, at most 80 input characters per
   line, and line numbers from 0 through 63999.
 
 ## Use
 
-```sh
-npm install @clementina/basic
-```
+The package is part of the SDK workspace, not published to npm: after
+`npm ci && npm run build` in an SDK checkout, workspace code imports it by
+name.
 
 Compile a numbered text program to the raw file accepted by ROM `LOAD`:
 

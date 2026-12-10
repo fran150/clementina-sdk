@@ -16,6 +16,6 @@ assets:
   backgrounds: []
   overlays: []
   shapes:
-    - assets/shapes/player_idle.shape.json
+    - assets/shapes/player_1.shape.json
   animations:
     - assets/animations/player_idle.animation.json

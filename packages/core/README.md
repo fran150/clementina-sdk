@@ -10,9 +10,9 @@ Shared diagnostics, validation results, machine types, and JSON Schema checks fo
 
 ## Use
 
-```sh
-npm install @clementina/core
-```
+The package is part of the SDK workspace, not published to npm: after
+`npm ci && npm run build` in an SDK checkout, workspace code imports it by
+name.
 
 Check a JSON value and handle its diagnostics without throwing:
 

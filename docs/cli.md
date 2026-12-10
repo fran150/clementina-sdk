@@ -11,7 +11,7 @@ Tagged releases attach `clementina-linux-x64`, `clementina-linux-arm64`,
 `clementina-windows-x64.exe` with a `SHA256SUMS` file. Download the one for your
 platform, rename it to `clementina` (or `clementina.exe`), make it executable,
 and put it on `PATH`. It runs every command below; `build` and `run` still need
-cc65 and the emulator automation executable, exactly as with the npm package.
+cc65 and the emulator automation executable, exactly as from a checkout.
 macOS may quarantine a downloaded file; clear that with
 `xattr -d com.apple.quarantine clementina`.
 
@@ -20,15 +20,15 @@ To build the executables locally, install [Bun](https://bun.sh) and run
 runtime for every target from one machine; outputs go to `dist/bin/`. Pass
 target names to `node scripts/build-binaries.mjs` (for example `linux-x64`)
 after `npm run build` to build a subset. Node.js remains the development and
-library runtime: Studio, the MCP server, and the VS Code extension consume the
-npm packages unchanged.
+library runtime: Studio, the MCP server, and the VS Code extension use the
+workspace packages unchanged.
 
 ```sh
 npx clementina new path/to/my-game --name "My Game"
 npx clementina project validate examples/minimal-game
 npx clementina project import "My game.cstudio" path/to/new-project --name "My Game"
 npx clementina asset validate examples/minimal-game/assets/palettes/main.palette.json
-npx clementina sprite validate examples/minimal-game/assets/shapes/player_idle.shape.json
+npx clementina sprite validate examples/minimal-game/assets/shapes/player_1.shape.json
 npx clementina animation validate examples/minimal-game/assets/animations/player_idle.animation.json
 npx clementina basic compile src/main.cbas build/game.bas
 npx clementina build path/to/project

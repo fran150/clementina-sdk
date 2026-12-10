@@ -118,17 +118,17 @@ poll:
  Check 26
  LoadSprites SPR_PLAYER
  Check 27
- ForgetShape SPR_PLAYER, #SHAPE_PLAYER_IDLE
+ ForgetShape SPR_PLAYER, #SHAPE_PLAYER_1
  Check 28
- LoadShape SPR_PLAYER, #SHAPE_PLAYER_IDLE, #$81BFFC
+ LoadShape SPR_PLAYER, #SHAPE_PLAYER_1, #$81BFFC
  Check 29
  SetLayers #4               ; sprites alone for native character preview
  SetChrBanks #2, #2, #2, #2, #2
- DrawShape SPR_PLAYER, #SHAPE_PLAYER_IDLE, #0, #40, #40
+ DrawShape SPR_PLAYER, #SHAPE_PLAYER_1, #0, #40, #40
  Check 30
  LoadAnimation SPR_PLAYER, #ANIM_PLAYER_IDLE
  Check 31
- ForgetShape SPR_PLAYER, #SHAPE_PLAYER_IDLE
+ ForgetShape SPR_PLAYER, #SHAPE_PLAYER_1
  Check 32
  LoadAnimationShapes SPR_PLAYER, #ANIM_PLAYER_IDLE
  Check 33

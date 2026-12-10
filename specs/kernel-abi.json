@@ -1,6 +1,6 @@
 {
-  "format":"clementina-kernel-abi","version":1,"base":1024,"entrySize":3,
-  "notes":["BAS_* entries jump to the BASIC routine named by target. They work only while BASIC is in memory, not in a program that has loaded over it.","KERN_CHROUT acts on consoleControlCodes instead of drawing their tiles, and draws every other code as its glyph; KERN_CHROUT_GLYPH draws any code as its glyph. Source: clementina-rom src/kernel/console.s chrout and kernel.inc."],
+  "format":"clementina-kernel-abi","version":1,"base":1024,"entrySize":3,"romVersion":"0.1.0",
+  "notes":["romVersion is the ROM these entries were checked against; KERN_VERSION holds the version of the ROM a machine runs. The ROM repository tags each version vMAJOR.MINOR.PATCH.","BAS_* entries jump to the BASIC routine named by target. They work only while BASIC is in memory, not in a program that has loaded over it.","KERN_CHROUT acts on consoleControlCodes instead of drawing their tiles, and draws every other code as its glyph; KERN_CHROUT_GLYPH draws any code as its glyph. Source: clementina-rom src/kernel/console.s chrout and kernel.inc."],
   "consoleControlCodes":[
     {"code":8,"symbol":"CHR_BS","action":"cursor left one cell and erase"},
     {"code":10,"symbol":"CHR_LF","action":"ignored; CR does the newline"},
@@ -38,6 +38,7 @@
     {"address":1090,"hex":"$0442","symbol":"BAS_GETBYT","target":"GETBYT","description":"Evaluates the numeric expression at TXTPTR into X; outside 0-255 raises ILLEGAL QUANTITY."},
     {"address":1093,"hex":"$0445","symbol":"BAS_PTRGET","target":"PTRGET","description":"Finds or creates the variable named at TXTPTR and returns its value's address in VARPNT, A (low) and Y (high)."},
     {"address":1096,"hex":"$0448","symbol":"BAS_ERROR","target":"ERROR","description":"Raises the BASIC error whose code is in X (basic.json errors): maps bank 0, prints it and returns to READY."},
-    {"address":1099,"hex":"$044B","symbol":"BAS_LINPRT","target":"LINPRT","description":"Prints A (high) and X (low) as an unsigned decimal, with PRINT's leading space."}
+    {"address":1099,"hex":"$044B","symbol":"BAS_LINPRT","target":"LINPRT","description":"Prints A (high) and X (low) as an unsigned decimal, with PRINT's leading space."},
+    {"address":1102,"hex":"$044E","symbol":"KERN_VERSION","data":true,"description":"Three bytes of data, not a call: the ROM's version as major, minor and patch."}
   ]
 }

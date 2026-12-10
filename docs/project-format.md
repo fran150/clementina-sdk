@@ -344,7 +344,6 @@ register writes (see [Audio](architecture/audio.md)).
 Portable assets keep authoring data another editor or agent needs:
 
 - tileset palette-bank hints
-- tileset compositions
 - shape canvas/origin metadata
 
 They intentionally omit Studio session-only state:

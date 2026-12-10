@@ -82,11 +82,11 @@ test('character workflow validates portable references against emulator OAM evid
     const video = Buffer.alloc(68944);
     video[0x20] = 1;
     video[0x21] = 4;
-    video.set([0, 36, 32, 0, 0], 67664);
+    video.set([1, 36, 32, 0, 0], 67664);
     await writeFile(join(root, 'build/inspection/debug.video.bin'), video);
     const checked = await checkCharacter(root);
     assert.equal(checked.report.matches, true);
-    assert.deepEqual(checked.report.expected[0], [0, 36, 32, 0, 0]);
+    assert.deepEqual(checked.report.expected[0], [1, 36, 32, 0, 0]);
     video[67665] = 35;
     await writeFile(join(root, 'build/inspection/debug.video.bin'), video);
     await assert.rejects(checkCharacter(root), /Character OAM mismatch/);

@@ -9,7 +9,7 @@ import {checkAssetSet} from '../packages/assets/dist/index.js';
 import {gameTypes, rasterizeBoxes, residentSprites, stampTables, planAssetBuild} from '../packages/build/dist/index.js';
 
 const cell = (tile, paletteBank = 0) => ({tile, paletteBank, flipX: false, flipY: false, priority: false, chrAlt: false});
-const tileset = {format: 'clementina-tileset', version: 1, id: 'tileset:t', name: 'T', bpp: 3, chr: new Array(6144).fill(0), authoring: {tilePaletteBanks: new Array(256).fill(0), compositions: []}};
+const tileset = {format: 'clementina-tileset', version: 1, id: 'tileset:t', name: 'T', bpp: 3, chr: new Array(6144).fill(0), authoring: {tilePaletteBanks: new Array(256).fill(0)}};
 const hero = {format: 'clementina-shape', version: 1, id: 'shape:hero', name: 'hero', tilesetId: 'tileset:t',
   sprites: [{tile: 1, x: -8, y: -16, paletteBank: 8, flipX: false, flipY: false}, {tile: 2, x: 0, y: -16, paletteBank: 8, flipX: true, flipY: false}],
   hitboxes: [{x: -5, y: -14, width: 10, height: 14, type: 'body'}]};

@@ -2,7 +2,6 @@ import {diagnostic, type ClementinaDiagnostic} from '@clementina/core';
 import {MAX_DATA_BYTES, decodeDataBytes} from './asset-files.js';
 import type {PortableAsset} from './validate.js';
 
-const TILESET_COLUMNS = 16, TILESET_ROWS = 16;
 const OVERLAY_COLUMNS = 40, OVERLAY_ROWS = 25;
 const MAX_BACKGROUND_CELLS = 200000;
 
@@ -12,16 +11,6 @@ export function assetRuleDiagnostics(asset: PortableAsset): ClementinaDiagnostic
   if (!asset.name.trim()) diagnostics.push(diagnostic('asset.name', '/name', 'Name must not be blank'));
 
   switch (asset.format) {
-    case 'clementina-tileset': {
-      const names = new Set<string>();
-      asset.authoring.compositions.forEach((composition, index) => {
-        const path = `/authoring/compositions/${index}`;
-        if (!composition.name.trim() || names.has(composition.name)) diagnostics.push(diagnostic('asset.composition.name', `${path}/name`, 'Composition names must be unique and non-empty'));
-        names.add(composition.name);
-        if (composition.x + composition.width > TILESET_COLUMNS || composition.y + composition.height > TILESET_ROWS) diagnostics.push(diagnostic('asset.composition.bounds', path, 'Composition lies outside the tileset'));
-      });
-      break;
-    }
     case 'clementina-background':
       if (asset.cells.length !== asset.width * asset.height) diagnostics.push(diagnostic('asset.background.cells', '/cells', 'Cell count must equal width times height'));
       if (asset.width * asset.height > MAX_BACKGROUND_CELLS) diagnostics.push(diagnostic('asset.background.size', '/cells', 'A background may hold at most 200000 cells'));

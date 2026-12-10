@@ -38,13 +38,13 @@
     "unrepresentable": "a stored attribute that breaks the raw-tile rule (the bit set on a printable character, as POKE 770 can make the editor pen do, or clear on another one) cannot be detokenized"
   },
   "runtimeDebug": {
-    "statementBoundaryAddress": 7908,
-    "lineStartAddress": 7899,
+    "statementBoundaryAddress": 7913,
+    "lineStartAddress": 7904,
     "currentLineAddress": 65,
     "variableTablePointerAddress": 53,
     "directModeLine": 65535,
-    "source": "current ROM kernel.lbl symbols NEWSTT2=$1EE4, CURLIN=$0041 and VARTAB=$0035 (ARYTAB follows at $0037)",
-    "behavior": "NEWSTT2 runs at every statement boundary, after the previous statement ran and before NEWSTT loads the next line, so CURLIN there is still the line that just ran. lineStartAddress ($1EDB, the TYA after NEWSTT stores CURLIN+1) runs only when a new numbered line starts (RUN, GOTO, GOSUB, falling through, a false IF), with CURLIN already that line and before its first statement; statements after a colon, and a RETURN to the middle of a line, do not pass it. Line breakpoints and line steps use lineStartAddress, filtered by the little-endian CURLIN value",
+    "source": "current ROM kernel.lbl symbols NEWSTT2=$1EE9, CURLIN=$0041 and VARTAB=$0035 (ARYTAB follows at $0037)",
+    "behavior": "NEWSTT2 runs at every statement boundary, after the previous statement ran and before NEWSTT loads the next line, so CURLIN there is still the line that just ran. lineStartAddress ($1EE0, the TYA after NEWSTT stores CURLIN+1) runs only when a new numbered line starts (RUN, GOTO, GOSUB, falling through, a false IF), with CURLIN already that line and before its first statement; statements after a colon, and a RETURN to the middle of a line, do not pass it. Line breakpoints and line steps use lineStartAddress, filtered by the little-endian CURLIN value",
     "lineStartSource": "no ROM label: check-drift finds it as the instruction after NEWSTT's STA CURLIN+1, before NEWSTT2"
   },
   "savedProgram": {

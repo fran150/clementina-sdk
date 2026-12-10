@@ -15,9 +15,9 @@ The project manifest declares the program's parts (a BASIC `program.entry`, `bui
 
 ## Use
 
-```sh
-npm install @clementina/build
-```
+The package is part of the SDK workspace, not published to npm: after
+`npm ci && npm run build` in an SDK checkout, workspace code imports it by
+name.
 
 A minimal BASIC project can use this `clementina.yaml` alongside `main.cbas`:
 

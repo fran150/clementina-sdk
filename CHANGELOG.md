@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0-alpha.6
+
+Sixth alpha. ROM 0.1.0 and its version record, BASIC breakpoints that hit on that ROM, drawings behind every example's art, no compositions in tilesets, and no npm packages. BASIC line breakpoints need MIA firmware v0.1.0-alpha.3 or emulator v0.4.0-alpha.3, which carry ROM 0.1.0. Tested with clementina-6502 v0.4.0-alpha.3, clementina-mia v0.1.0-alpha.3, clementina-video-client v0.1.0-alpha.3, clementina-studio v0.1.0-alpha.3 and cc65 2.19 (`cc65-v2.19`).
+
+- The ROM has a version: `KERN_VERSION` (`$044E`), three bytes after the kernel jump table, holds its major, minor and patch numbers. `specs/kernel-abi.json` lists it as a data entry and records `romVersion` (0.1.0), the ROM the specs were checked against; `clementina.inc` defines `KERN_VERSION`, and the drift check compares both with the ROM build.
+- BASIC line breakpoints and statement steps follow the ROM's moved interpreter: `NEWSTT2` is `$1EE9` and the line start `$1EE0`. The `$1EE4` and `$1EDB` of 0.3.0-alpha.5 were two bytes off the ROM in MIA 0.1.0-alpha.2 and the emulator 0.4.0-alpha.2, so BASIC breakpoints missed there.
+- Tilesets no longer carry compositions (Studio's Objects): `authoring` holds only `tilePaletteBanks`, and a tileset file that still lists compositions fails validation. A drawing is the named group of tiles now; Studio drops compositions from older `.cstudio` files.
+- The examples' art comes from drawings, and tile 0 of every bank is blank. In `minimal-game`, `library-demo` and `walker` the player is a sprite drawing that makes its shape (`player_1`) and its `Player_Idle` animation; `walker`'s star and ground are drawings too, and its sky is tile 0. `sprite-from-studio`'s ship is a drawing packed into tiles 1 to 4.
+- The SDK is not published to npm: every `@clementina/*` package is private, its README says how to use it from an SDK checkout, and a release is the GitHub release's executables, `.vsix` and `SHA256SUMS`. Release workflows create the release as a draft and publish it once its files are attached. `docs/releasing.md` gives the order for releasing every repository.
+
 ## 0.3.0-alpha.5
 
 Fifth alpha. MIA audio layout 3 (waveform bits, sync, ring and the filter) in songs, sounds and BASIC's `FILTER` and `MOD`, songs' cutoff lane, the library's sprite stream, actors, maps and camera, data assets, `.cbas` BASIC source, the ca65 language server and real-time debugging. Games with songs or sounds need MIA firmware v0.1.0-alpha.2 or later. Tested with clementina-6502 v0.4.0-alpha.2, clementina-mia v0.1.0-alpha.2, clementina-video-client v0.1.0-alpha.2, clementina-studio v0.1.0-alpha.2 and cc65 2.19 (`cc65-v2.19`).

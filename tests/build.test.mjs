@@ -48,7 +48,7 @@ test('project build emits explicit video placements, terminal PRG, load plan, an
   await writeFile(join(root, 'config', 'game.cfg'), '# linker\n');
   const palette = {format: 'clementina-palette', version: 1, id: 'palette:main', name: 'Main', colors: [0, 0x1234, 2, 3, 4, 5, 6, 7]};
   const paletteConfig = {format: 'clementina-palette-config', version: 1, id: 'palette-config:main', name: 'Main', banks: ['palette:main', ...Array(15).fill(null)]};
-  const tileset = {format: 'clementina-tileset', version: 1, id: 'tileset:main', name: 'Main', bpp: 3, chr: Array(6144).fill(0), authoring: {tilePaletteBanks: Array(256).fill(0), compositions: []}};
+  const tileset = {format: 'clementina-tileset', version: 1, id: 'tileset:main', name: 'Main', bpp: 3, chr: Array(6144).fill(0), authoring: {tilePaletteBanks: Array(256).fill(0)}};
   tileset.chr[0] = 0x80;
   await writeFile(join(root, 'assets', 'palette.json'), JSON.stringify(palette));
   await writeFile(join(root, 'assets', 'palette-config.json'), JSON.stringify(paletteConfig));

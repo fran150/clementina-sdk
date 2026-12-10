@@ -1,0 +1,46 @@
+{
+  "format": "clementina-studio-drawing",
+  "version": 1,
+  "id": "drawing-ground",
+  "name": "ground",
+  "width": 8,
+  "height": 24,
+  "gridX": 0,
+  "gridY": 0,
+  "tileset": "tileset:player",
+  "frames": [
+    {
+      "rows": [
+        "0000000000000000",
+        "0000000000000000",
+        "0000000000000000",
+        "0000000000000000",
+        "0000000000000000",
+        "0000000000000000",
+        "000c00000c00000c",
+        "090c090c090c090c",
+        "0909090909090909",
+        "0c0909090c090909",
+        "0a0a0a0a0a0a0a0a",
+        "0a0a0b0a0a0a0a0a",
+        "0a0a0a0a0a0a0b0a",
+        "0a0a0a0a0a0a0a0a",
+        "0a0b0a0a0a0a0a0a",
+        "0a0a0a0a0a0b0a0a",
+        "0a0a0a0a0a0a0a0a",
+        "0a0a0b0a0a0a0a0a",
+        "0a0a0a0a0a0a0b0a",
+        "0a0a0a0a0a0a0a0a",
+        "0a0b0a0a0a0a0a0a",
+        "0a0a0a0a0a0b0a0a",
+        "0a0a0a0a0a0a0a0a",
+        "0a0a0a0b0a0a0a0a"
+      ],
+      "tiles": [
+        "0,0:3",
+        "0,8:4",
+        "0,16:5"
+      ]
+    }
+  ]
+}
