@@ -2,7 +2,7 @@ import {readFile, writeFile, realpath, lstat, mkdir, rename, rm} from 'node:fs/p
 import {resolve, relative, dirname, isAbsolute, sep} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {parseDocument} from 'yaml';
-import {assetKinds, checkAsset, type PortableAssetSet} from '@clementina/assets';
+import {assetKinds, checkAsset, upgradeAsset, type PortableAssetSet} from '@clementina/assets';
 import {assertValid, diagnostic, errorMessage, result, ValidationError, type ClementinaDiagnostic, type ValidationResult} from '@clementina/core';
 import {checkProjectManifest, isProjectPath} from './validate.js';
 import {checkProject, type PortableProject} from './project.js';
@@ -48,7 +48,7 @@ export async function loadProject(root: string, options: LoadProjectOptions = {}
   const assets: PortableAssetSet = {palettes: [], paletteConfigs: [], tilesets: [], backgrounds: [], overlays: [], stamps: [], shapes: [], animations: [], instruments: [], sounds: [], songs: [], data: []};
   for (const kind of assetKinds) for (const path of assetPaths(manifest, kind)) {
     try {
-      const value = JSON.parse(await readFile(await resolveProjectPath(root, path), 'utf8'));
+      const value = upgradeAsset(JSON.parse(await readFile(await resolveProjectPath(root, path), 'utf8')));
       const checked = checkAsset(value, kind);
       diagnostics.push(...checked.diagnostics.map(d => ({...d, source: path})));
       if (checked.ok) (assets[kind] as unknown[]).push(checked.value);

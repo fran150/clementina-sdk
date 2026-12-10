@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Projects saved before 0.3.0-alpha.6 load again. Their tilesets carry `authoring.compositions` (Studio wrote an empty list into every tileset), which alpha.6 and alpha.7 rejected, so every older project failed to validate and build. Loading a project, `clementina asset validate` and the MCP's `asset_validate` now leave the old field out (`upgradeAsset` in `@clementina/assets`), and saving drops it.
+
 ## 0.3.0-alpha.7
 
 Seventh alpha. Studio's release packs the SDK packages into its app with `npm pack`, so each package's `files` list, which 0.3.0-alpha.6 dropped along with npm publication, is back; without it the packages lost their `dist` folders and Studio's release could not build. `npm run check:packages` requires the lists again, and that every package stays private. Tested with clementina-6502 v0.4.0-alpha.3, clementina-mia v0.1.0-alpha.3, clementina-video-client v0.1.0-alpha.3, clementina-studio v0.1.0-alpha.3 and cc65 2.19 (`cc65-v2.19`).

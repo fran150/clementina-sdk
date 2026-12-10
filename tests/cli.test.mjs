@@ -245,3 +245,16 @@ test('debug stops at a source line and reports memory given in hex',async()=>{
   assert.equal(closed,2);
  }finally{if(env!==undefined)process.env.CLEMENTINA_EMULATOR=env;if(home!==undefined)process.env.CLEMENTINA_HOME=home;else delete process.env.CLEMENTINA_HOME;}
 });
+
+test('a tileset saved before compositions were dropped still loads, without them',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'clementina-old-tileset-'));
+ await cp(new URL('../examples/minimal-game/',import.meta.url),dir,{recursive:true});
+ const path=join(dir,'assets/tilesets/player.tileset.json');
+ const tileset=JSON.parse(await readFile(path,'utf8'));
+ tileset.authoring.compositions=[{name:'Idle',x:0,y:0,width:1,height:1}];
+ await writeFile(path,JSON.stringify(tileset));
+ const loaded=await loadProject(dir);
+ assert.equal(loaded.ok,true,JSON.stringify(loaded.diagnostics));
+ assert.equal('compositions' in loaded.value.assets.tilesets[0].authoring,false);
+ assert.equal(run('asset','validate',path).status,0);
+});

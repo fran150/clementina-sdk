@@ -1,6 +1,6 @@
 import {lstat, mkdir, readFile, writeFile} from 'node:fs/promises';
 import {basename, extname, join, resolve} from 'node:path';
-import {checkAsset, type AssetKind} from '@clementina/assets';
+import {checkAsset, upgradeAsset, type AssetKind} from '@clementina/assets';
 import {compileBasicProgram, inspectBasicProgram} from '@clementina/basic';
 import {errorMessage, type ClementinaDiagnostic} from '@clementina/core';
 import type {EmulatorProcess} from '@clementina/emulator-client/node';
@@ -305,7 +305,7 @@ const assetValidate: Command = {
     let value: unknown;
     try { value = JSON.parse(text); }
     catch (error) { return failure('asset.json', errorMessage(error), EXIT_FAILURE, source); }
-    const checked = checkAsset(value, VALIDATE_KINDS[args[0]]);
+    const checked = checkAsset(upgradeAsset(value), VALIDATE_KINDS[args[0]]);
     return validationResult(checked.ok, checked.diagnostics.map(entry => ({...entry, source})));
   },
 };

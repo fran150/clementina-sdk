@@ -4,7 +4,7 @@ import {mkdir, writeFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {McpServer} from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
-import {assetKinds, checkAsset} from '@clementina/assets';
+import {assetKinds, checkAsset, upgradeAsset} from '@clementina/assets';
 import {errorMessage, SerialQueue} from '@clementina/core';
 import {buildProject} from '@clementina/build';
 import {resolveEmulatorExecutable, startEmulatorProcess, type EmulatorProcess} from '@clementina/emulator-client/node';
@@ -55,7 +55,7 @@ export function createClementinaMcpServer(): McpServer {
     inputSchema: z.object({asset: z.unknown(), kind: z.enum(assetKinds).optional()}),
   }, async ({asset, kind}) => {
     try {
-      const checked = checkAsset(asset, kind);
+      const checked = checkAsset(upgradeAsset(asset), kind);
       return reply({ok: checked.ok, diagnostics: checked.diagnostics}, !checked.ok);
     } catch (error) { return failure(error); }
   });

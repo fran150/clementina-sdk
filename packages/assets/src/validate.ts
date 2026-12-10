@@ -10,6 +10,21 @@ export type AssetKind = typeof assetKinds[number];
 export const optionalAssetKinds: readonly AssetKind[] = ['stamps', 'instruments', 'sounds', 'songs', 'data'];
 export const assetSchemas = {palettes: 'palette', paletteConfigs: 'palette-config', tilesets: 'tileset', backgrounds: 'background', overlays: 'overlay', stamps: 'stamp', shapes: 'shape', animations: 'animation', instruments: 'instrument', sounds: 'sound', songs: 'song', data: 'data'} as const;
 
+/**
+ * An asset file as this SDK reads it: fields older versions wrote and this one
+ * dropped are left out, so a project saved before them still loads. So far
+ * that is a tileset's `authoring.compositions` (Studio's Objects, dropped in
+ * 0.3.0-alpha.6). Returns the value itself when nothing is left out, else a
+ * copy; checkAsset then validates the result.
+ */
+export function upgradeAsset(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const asset = value as {format?: unknown; authoring?: unknown};
+  if (asset.format !== 'clementina-tileset' || !asset.authoring || typeof asset.authoring !== 'object' || !('compositions' in asset.authoring)) return value;
+  const {compositions: _compositions, ...authoring} = asset.authoring as Record<string, unknown>;
+  return {...asset, authoring};
+}
+
 /** Validate untrusted JSON without coercion, mutation, or throwing. */
 export function checkAsset(value: unknown, kind?: AssetKind): ValidationResult<PortableAsset> {
   const format = value && typeof value === 'object' ? (value as {format?: unknown}).format : undefined;
