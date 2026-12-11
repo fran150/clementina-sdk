@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0-alpha.8
+
+Eighth alpha. Projects saved before 0.3.0-alpha.6 load again, the BASIC debugger says when the machine runs another ROM than it was made for, Studio can pack a sprite drawing the first time when `clementina.yaml` already names its sprite file, and the drift check runs on every push and before every release. Tested with clementina-6502 v0.4.0-alpha.3, clementina-mia v0.1.0-alpha.4, clementina-video-client v0.1.0-alpha.3 and cc65 2.19 (`cc65-v2.19`).
 
 - Projects saved before 0.3.0-alpha.6 load again. Their tilesets carry `authoring.compositions` (Studio wrote an empty list into every tileset), which alpha.6 and alpha.7 rejected, so every older project failed to validate and build. Loading a project, `clementina asset validate` and the MCP's `asset_validate` now leave the old field out (`upgradeAsset` in `@clementina/assets`), and saving drops it.
 - The BASIC debugger checks the ROM. Its hook addresses move with every ROM build, so on another ROM BASIC breakpoints and line steps never stopped and nothing said why. After launch it reads `KERN_VERSION` (`$044E`) and compares it with `runtimeDebug.romVersion` (new in `specs/basic.json`, with `romVersionAddress`, and in `basicRuntimeDebug`): VS Code shows a warning naming both versions and what to update, and `clementina debug` adds it to the timeout. New `readRomVersion`, `romVersionWarning` and `ProjectDebugRuntime.romWarning` in `@clementina/debug`. The spec check requires `runtimeDebug.romVersion` to be `kernel-abi.json`'s `romVersion`, and the drift check compares both with the ROM build.
